@@ -63,7 +63,7 @@ export default async function HomePage() {
                 href="/inloggen"
                 className="rounded-full border border-slate-300 px-4 py-2 text-sm font-medium hover:border-[#1f9d55] hover:text-[#1f9d55]"
               >
-                Inloggen
+                Voor bedrijven
               </Link>
             )}
           </nav>

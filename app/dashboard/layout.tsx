@@ -18,22 +18,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { AppSidebar } from "./app-sidebar";
+import { GreenTheme } from "@/app/_components/green-theme";
 import { ThemeToggle } from "@/components/theme";
 import { FeedbackButton } from "@/app/_components/FeedbackButton";
-
-const GROEN_THEMA = `
-:root {
-  --primary: #1f9d55; --ring: #1f9d55;
-  --sidebar-primary: #1f9d55; --sidebar-ring: #1f9d55;
-  --sidebar-accent: #ecf8f1; --sidebar-accent-foreground: #17803f;
-  --brand-50: #ecf8f1; --brand-100: #d3efdf;
-  --brand-600: #1f9d55; --brand-700: #17803f;
-}
-.dark {
-  --primary: #5cc98a; --primary-foreground: #0b1f14; --ring: #5cc98a;
-  --sidebar-primary: #5cc98a; --sidebar-primary-foreground: #0b1f14;
-  --sidebar-accent: #12301f; --sidebar-accent-foreground: #7fd9a4;
-}`;
 
 export default async function DashboardLayout({
   children,
@@ -58,7 +45,7 @@ export default async function DashboardLayout({
   return (
     <TooltipProvider>
       {/* Marketplace-groen (zoals de homepage) voor het hele dashboard, ook pop-ups en het mobiele menu. */}
-      <style>{GROEN_THEMA}</style>
+      <GreenTheme />
       <SidebarProvider>
         <AppSidebar admin={admin} inMarkt={company.markt} />
         <SidebarInset className="bg-muted/40">

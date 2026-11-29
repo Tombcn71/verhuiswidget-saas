@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { SignIn } from "@clerk/nextjs";
 import { Logo } from "@/app/_components/logo";
+import { AUTH_BG, GreenTheme } from "@/app/_components/green-theme";
 
 export const metadata: Metadata = { title: "Inloggen" };
 
@@ -34,7 +35,8 @@ export default async function SignInPage({ searchParams }: PageProps<"/inloggen/
   if (userId) redirect(next);
 
   return (
-    <div className="flex min-h-full flex-col items-center justify-center bg-muted px-6 py-16">
+    <div className={`flex min-h-full flex-col items-center justify-center px-6 py-16 ${AUTH_BG}`}>
+      <GreenTheme />
       <Link href="/" className="mb-8">
         <Logo />
       </Link>

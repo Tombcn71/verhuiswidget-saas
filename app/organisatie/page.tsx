@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { OrganizationList } from "@clerk/nextjs";
 import { Logo } from "@/app/_components/logo";
+import { AUTH_BG, GreenTheme } from "@/app/_components/green-theme";
 import { ensureLegacyOrganization } from "@/lib/companies";
 import { normalizePlan } from "@/lib/plans";
 
@@ -26,7 +27,8 @@ export default async function OrganizationPage({ searchParams }: PageProps<"/org
     typeof plan === "string" ? `/kies-plan?plan=${normalizePlan(plan)}` : "/dashboard";
 
   return (
-    <div className="flex min-h-full flex-col items-center justify-center bg-muted px-6 py-16">
+    <div className={`flex min-h-full flex-col items-center justify-center px-6 py-16 ${AUTH_BG}`}>
+      <GreenTheme />
       <Link href="/" className="mb-8">
         <Logo />
       </Link>
