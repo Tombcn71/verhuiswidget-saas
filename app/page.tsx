@@ -61,7 +61,7 @@ export default async function HomePage() {
             ) : (
               <Link
                 href="/registreren"
-                className="rounded-full bg-[#1f9d55] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#17803f]"
+                className="rounded-xl bg-[#1f9d55] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#17803f]"
               >
                 Voor bedrijven
               </Link>
