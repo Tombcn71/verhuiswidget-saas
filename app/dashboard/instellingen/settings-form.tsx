@@ -135,7 +135,7 @@ export function SettingsForm({ company }: { company: Company }) {
         <CardHeader>
           <CardTitle>Vestigingsadres</CardTitle>
           <CardDescription>
-            Waar je wagens vertrekken. Hiermee rekent de offerte ook de aan- en afrijkilometers
+            Waar je wagens vertrekken. Hiermee rekenen we ook de aan- en afrijkilometers
             (vestiging → ophaaladres, en na afloop terug), tegen je prijs per km. Leeg laten =
             geen aanrijkilometers.
           </CardDescription>

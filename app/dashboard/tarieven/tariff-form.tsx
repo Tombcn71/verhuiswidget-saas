@@ -410,7 +410,7 @@ function BaseTariffs({
           hint="Hoeveel m³ past er in je verhuiswagen? Een gewone bakwagen is 30 tot 50 m³. Hiermee rekent de app uit hoeveel ritten nodig zijn."
           error={errors.truckCapacityM3}
         />
-        <Field label="Minimale offerteprijs" name="minPrice" defaultValue={money(company.minPriceCents)} error={errors.minPrice} />
+        <Field label="Minimumprijs" name="minPrice" defaultValue={money(company.minPriceCents)} error={errors.minPrice} />
       </Group>
 
       <div className={cn(mode !== "uur" && "hidden")}>
@@ -641,7 +641,7 @@ export function TariffForm({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-3 px-1 text-lg font-bold transition hover:text-primary"
+        className="flex items-center gap-3 px-1 text-left text-lg font-bold transition hover:text-primary"
       >
         <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
           {open ? <Minus className="size-5" /> : <Plus className="size-5" />}

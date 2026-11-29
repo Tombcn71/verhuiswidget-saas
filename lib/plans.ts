@@ -134,9 +134,11 @@ export function hasAccess(company: Company): boolean {
  * van ná de proef afgeschermd tot er betaald is. Oudere leads blijven zichtbaar.
  */
 export function isLeadLocked(company: Company, lead: { createdAt: Date; source?: string }): boolean {
-  // Marketplace-boekingen nooit: daarvoor betaalt de verhuizer commissie, geen abonnement.
-  if (lead.source === "markt") return false;
-  return !hasAccess(company) && lead.createdAt > company.trialEndsAt;
+  // Marketplace: nooit afgeschermd. De verhuizer betaalt commissie per verhuizing, geen abonnement.
+  // (Softwareversie, branch `software-versie`: !hasAccess(company) && lead.createdAt > company.trialEndsAt.)
+  void company;
+  void lead;
+  return false;
 }
 
 export type ScanUsage = {
