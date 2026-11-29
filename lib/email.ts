@@ -427,6 +427,9 @@ export async function sendMarketBookingEmails(input: {
   toAddress?: string | null;
   moveDate?: string | null;
   totalCents: number;
+  /** Wagens, ploeg, duur, volume (zie lib/planning), voor de verhuizersmail. */
+  planning?: { label: string; value: string }[];
+  extras?: string[];
   invoiceNumber: string | null;
   bookingUrl: string | null;
   leadUrl: string;
@@ -448,6 +451,16 @@ export async function sendMarketBookingEmails(input: {
     row("Totaal", `<strong>${formatEuroCents(input.totalCents)}</strong> incl. btw, te betalen op de verhuisdag`),
   ].join("");
   const contact = c.phone ? `Vragen? Bel ${esc(c.phone)} of antwoord op deze mail.` : "Vragen? Antwoord gewoon op deze mail.";
+  const planRows = [
+    ...(input.planning ?? []),
+    ...(input.extras?.length ? [{ label: "Extra's", value: input.extras.join(", ") }] : []),
+  ];
+  const planBlock = planRows.length
+    ? `<div style="background:#f1f5f9;border-radius:12px;padding:16px 18px;margin:16px 0">
+        <p style="margin:0 0 10px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#475569">Planning</p>
+        <table style="font-size:14px;border-collapse:collapse">${planRows.map((r) => row(r.label, `<strong>${esc(r.value)}</strong>`)).join("")}</table>
+      </div>`
+    : "";
 
   const resend = mailer(apiKey);
   try {
@@ -483,6 +496,7 @@ export async function sendMarketBookingEmails(input: {
              ${input.customer.phone ? row("Telefoon", esc(input.customer.phone)) : ""}
              ${details}
            </table>
+           ${planBlock}
            <p style="font-size:14px">Neem contact op met de klant om de afspraak door te nemen. De klant betaalt jou ${formatEuroCents(input.totalCents)} op de verhuisdag, als het klaar is.</p>
            <div style="margin:20px 0">${brandButton(c, input.leadUrl, "Bekijk in je dashboard")}</div>`,
         ),

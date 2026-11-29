@@ -5,6 +5,7 @@ import { requireCompany } from "@/lib/current-company";
 import { LEAD_SOURCE_LABEL, getLeadForCompany, normalizeLeadSource } from "@/lib/leads";
 import { formatEuroCents, formatDate, formatDateTime } from "@/lib/format";
 import { isLeadLocked } from "@/lib/plans";
+import { planningRows } from "@/lib/planning";
 import { ArrowLeft, FileText, Lock, PartyPopper } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -144,6 +145,25 @@ export default async function LeadDetailPage({
           {lead.followUpSentAt && <>Herinnering verstuurd op {formatDateTime(lead.followUpSentAt)}. </>}
           {lead.reviewRequestSentAt && <>Reviewverzoek verstuurd op {formatDateTime(lead.reviewRequestSentAt)}.</>}
         </p>
+      )}
+
+      {lead.planning && (
+        <Card className="mb-4">
+          <CardHeader>
+            <CardTitle>Planning</CardTitle>
+            <CardDescription>Wat je moet inplannen voor deze verhuizing.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <dl className="grid gap-4 sm:grid-cols-4">
+              {planningRows(lead.planning, Number(lead.totalVolumeM3)).map((r) => (
+                <div key={r.label}>
+                  <dt className="text-sm text-muted-foreground">{r.label}</dt>
+                  <dd className="font-semibold">{r.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </CardContent>
+        </Card>
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">

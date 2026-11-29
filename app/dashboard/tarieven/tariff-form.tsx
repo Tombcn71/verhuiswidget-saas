@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { createContext, useActionState, useContext, useState } from "react";
+import { Minus, Plus } from "lucide-react";
+import { calculatePrice } from "@/lib/pricing";
 import { updateTariffs, type TariffFormState } from "./actions";
 import type { Company } from "@/lib/db";
 import { CLEARANCE_TARIFF_DEFAULTS } from "@/lib/db/schema";
@@ -13,20 +15,33 @@ import { Label } from "@/components/ui/label";
 
 const initialState: TariffFormState = { status: "idle" };
 
+/** Factor van de schuif, zodat elk veld kan tonen wat de klant er echt voor betaalt. */
+const FactorContext = createContext(1);
+
+const euro0 = (cents: number) =>
+  (cents / 100).toLocaleString("nl-NL", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+
 /**
- * Schuif "goedkoper of duurder": al je prijzen gaan in één keer mee, op je website én op de
- * marketplace. Wordt bewaard met de rest van het formulier.
+ * Schuif "goedkoper of duurder": al je prijzen gaan in één keer mee. Daaronder live wat een
+ * klant bij jou betaalt; verandert direct mee met de schuif én met elk veld bij "Zelf invullen".
  */
-function PriceLevel({ initial, voorbeelden }: { initial: number; voorbeelden: Voorbeeld[] }) {
-  const [pct, setPct] = useState(Math.round((initial - 1) * 100));
+function PriceLevel({
+  pct,
+  setPct,
+  prijzen,
+}: {
+  pct: number;
+  setPct: (n: number) => void;
+  prijzen: (Voorbeeld & { totalCents: number })[];
+}) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Goedkoper of duurder</CardTitle>
+        <CardTitle>Prijsniveau</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          We hebben de gemiddelde verhuisprijzen in Nederland al voor je ingevuld. Wil je goedkoper of duurder zijn? Zet de schuif en al je prijzen gaan in één keer mee.
+          We hebben de gemiddelde verhuisprijzen in Nederland al voor je ingevuld. Wil je goedkoper of duurder zijn? Zet de schuif en al je prijzen gaan in één keer mee. Reken je één onderdeel anders, bijvoorbeeld je uurtarief? Pas het hieronder aan bij &ldquo;Jouw prijzen per onderdeel&rdquo;.
         </p>
         <p className="text-3xl font-bold">
           {pct === 0 ? "Gemiddelde prijs in Nederland" : pct < 0 ? `${-pct}% goedkoper` : `${pct}% duurder`}
@@ -46,28 +61,25 @@ function PriceLevel({ initial, voorbeelden }: { initial: number; voorbeelden: Vo
           <span>100%</span>
           <span>50% duurder</span>
         </div>
-        {voorbeelden.length > 0 && (
-          <div className="divide-y rounded-xl border">
-            {voorbeelden.map((v) => (
-              <div key={v.title} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
-                <span>
-                  <span className="block text-base font-semibold">{v.title}</span>
-                  <span className="mt-0.5 block text-sm text-foreground/80">
-                    {v.areaM2} m<sup className="relative -top-[0.1em] text-[0.8em] font-semibold">2</sup> woning ·{" "}
-                    {String(v.m3).replace(".", ",")} m<sup className="relative -top-[0.1em] text-[0.8em] font-semibold">3</sup> inboedel
+        {prijzen.length > 0 && (
+          <div className="rounded-xl border">
+            <p className="px-4 pt-3 text-base font-semibold">Dit betaalt een klant bij jou</p>
+            <div className="divide-y">
+              {prijzen.map((v) => (
+                <div key={v.title} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
+                  <span>
+                    <span className="block text-base font-semibold">{v.title}</span>
+                    <span className="mt-0.5 block text-sm text-foreground/80">
+                      {v.areaM2} m<sup className="relative -top-[0.1em] text-[0.8em] font-semibold">2</sup> woning ·{" "}
+                      {String(v.m3).replace(".", ",")} m<sup className="relative -top-[0.1em] text-[0.8em] font-semibold">3</sup> inboedel
+                    </span>
                   </span>
-                </span>
-                <span className="font-bold tabular-nums">
-                  {((v.totalCents * (1 + pct / 100)) / 100).toLocaleString("nl-NL", {
-                    style: "currency",
-                    currency: "EUR",
-                    maximumFractionDigits: 0,
-                  })}
-                </span>
-              </div>
-            ))}
+                  <span className="text-lg font-bold tabular-nums">{euro0(v.totalCents)}</span>
+                </div>
+              ))}
+            </div>
             <p className="px-4 py-2 text-xs text-muted-foreground">
-              Wat je klant betaalt, inclusief btw, bij 15 km en zonder extra opties. Andere tarieven wijzigen? Sla eerst op.
+              Verandert direct mee als je schuift of iets aanpast. Inclusief btw, bij 15 km en zonder extra opties.
             </p>
           </div>
         )}
@@ -99,9 +111,19 @@ function Field({
   error?: string;
   hint?: string;
 }) {
+  const factor = useContext(FactorContext);
+  const [val, setVal] = useState(defaultValue);
+  const bedrag = Number(val.replace(",", "."));
+  const metSchuif =
+    unit === "€" && factor !== 1 && bedrag > 0
+      ? (bedrag * factor).toLocaleString("nl-NL", { style: "currency", currency: "EUR" })
+      : null;
   return (
     <div className="grid gap-1.5">
-      <Label htmlFor={name}>{label}</Label>
+      <Label htmlFor={name}>
+        {label}
+        {metSchuif && <span className="ml-auto text-xs font-normal text-muted-foreground">met schuif: {metSchuif}</span>}
+      </Label>
       <div className="relative">
         {unit === "€" && (
           <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground">
@@ -112,6 +134,7 @@ function Field({
           id={name}
           name={name}
           defaultValue={defaultValue}
+          onChange={(e) => setVal(e.target.value)}
           inputMode="decimal"
           aria-invalid={!!error}
           className={cn(unit === "€" && "pl-7", (unit === "%" || suffix) && "pr-12", "tabular-nums")}
@@ -532,7 +555,48 @@ function ClearanceTariffsFields({
   );
 }
 
-export type Voorbeeld = { title: string; areaM2: number; m3: number; totalCents: number };
+export type Voorbeeld = { title: string; areaM2: number; m3: number };
+
+/** Leest de (nog niet opgeslagen) tarieven uit het formulier; lege of ongeldige velden: huidige waarde. */
+function tariffsFromForm(company: Company, fd: FormData): Company {
+  const num = (name: string, fallback: number) => {
+    const v = Number(String(fd.get(name) ?? "").replace(",", "."));
+    return fd.get(name) === null || String(fd.get(name)).trim() === "" || !Number.isFinite(v) ? fallback : v;
+  };
+  const cents = (name: string, fallback: number) => Math.round(num(name, fallback / 100) * 100);
+  const str = (name: string, fallback: string) => (fd.get(name) as string | null) || fallback;
+  return {
+    ...company,
+    pricingMode: str("pricingMode", company.pricingMode) as Company["pricingMode"],
+    baseFeeCents: cents("baseFee", company.baseFeeCents),
+    pricePerM3Cents: cents("pricePerM3", company.pricePerM3Cents),
+    pricePerKmCents: cents("pricePerKm", company.pricePerKmCents),
+    hourlyRatePerMoverCents: cents("hourlyRatePerMover", company.hourlyRatePerMoverCents),
+    vanRateCents: cents("vanRate", company.vanRateCents),
+    vanRateUnit: str("vanRateUnit", company.vanRateUnit) as Company["vanRateUnit"],
+    travelMode: str("travelMode", company.travelMode) as Company["travelMode"],
+    tempoM3: String(num("tempoM3", Number(company.tempoM3))),
+    tempoHours: String(num("tempoHours", Number(company.tempoHours))),
+    tempoMovers: Math.round(num("tempoMovers", company.tempoMovers)),
+    crewTwoMaxM3: Math.round(num("crewTwoMaxM3", company.crewTwoMaxM3)),
+    crewThreeMaxM3: Math.round(num("crewThreeMaxM3", company.crewThreeMaxM3)),
+    minHours: String(num("minHours", Number(company.minHours))),
+    roundingMinutes: Math.round(num("roundingMinutes", company.roundingMinutes)),
+    stairMinutesPerFloor: Math.round(num("stairMinutesPerFloor", company.stairMinutesPerFloor)),
+    truckCapacityM3: Math.round(num("truckCapacityM3", company.truckCapacityM3)),
+    saturdaySurchargePct: Math.round(num("saturdaySurchargePct", company.saturdaySurchargePct)),
+    sundaySurchargePct: Math.round(num("sundaySurchargePct", company.sundaySurchargePct)),
+    minPriceCents: cents("minPrice", company.minPriceCents),
+    moveFloorSurchargeCents: cents("moveFloorSurcharge", company.moveFloorSurchargeCents),
+    liftFeeCents: cents("liftFee", company.liftFeeCents),
+    truckAccessSurchargeCents: cents("truckAccess", company.truckAccessSurchargeCents),
+    rushSurchargeCents: cents("rushSurcharge", company.rushSurchargeCents),
+    packingFeeCents: cents("packingFee", company.packingFeeCents),
+    assemblyFeeCents: cents("assemblyFee", company.assemblyFeeCents),
+    boxPriceCents: cents("boxPrice", company.boxPriceCents),
+    storagePerMonthCents: cents("storagePerMonth", company.storagePerMonthCents),
+  };
+}
 
 export function TariffForm({
   company,
@@ -547,42 +611,51 @@ export function TariffForm({
   const e = state.errors ?? {};
   const combi = serviceType === "beide";
   const [mode, setMode] = useState<PricingMode>(company.pricingMode === "m3" ? "m3" : "uur");
-  const [opzet, setOpzet] = useState<"voor" | "zelf">("voor");
+  const [pct, setPct] = useState(Math.round(((Number(company.priceFactor) || 1) - 1) * 100));
+  const [open, setOpen] = useState(false);
+  // Tarieven zoals ze nu in het formulier staan (nog niet opgeslagen), voor de live prijzen.
+  const [live, setLive] = useState<Company>(company);
+  const factor = 1 + pct / 100;
+  const prijzen = voorbeelden.map((v) => ({
+    ...v,
+    totalCents: calculatePrice(
+      { ...live, priceFactor: factor.toFixed(2) },
+      {
+        inventory: [{ name: "Inboedel", quantity: 1, volumeM3: v.m3, category: "meubel" }],
+        distanceKm: 15,
+        options: { packing: false, assembly: false, boxes: false, storageMonths: 0 },
+      },
+    ).totalCents,
+  }));
 
   return (
-    <form action={formAction} className="space-y-4">
-      <div
-        role="radiogroup"
-        aria-label="Hoe wil je je prijzen instellen?"
-        className="grid grid-cols-2 gap-1 rounded-full border border-border bg-background p-1 text-sm font-medium shadow-sm sm:inline-grid"
+    <FactorContext.Provider value={factor}>
+    <form
+      action={formAction}
+      onChange={(ev) => setLive(tariffsFromForm(company, new FormData(ev.currentTarget)))}
+      className="space-y-4"
+    >
+      <PriceLevel pct={pct} setPct={setPct} prijzen={prijzen} />
+
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="flex items-center gap-3 px-1 text-lg font-bold transition hover:text-primary"
       >
-        {(
-          [
-            { key: "voor", label: "Voor ingevuld" },
-            { key: "zelf", label: "Zelf instellen" },
-          ] as const
-        ).map((o) => (
-          <button
-            key={o.key}
-            type="button"
-            role="radio"
-            aria-checked={opzet === o.key}
-            onClick={() => setOpzet(o.key)}
-            className={cn(
-              "rounded-full px-5 py-2 transition",
-              opzet === o.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+          {open ? <Minus className="size-5" /> : <Plus className="size-5" />}
+        </span>
+        Jouw prijzen per onderdeel aanpassen
+      </button>
+      {open && (
+        <p className="-mt-2 px-1 text-xs text-muted-foreground">
+          Alles staat al ingevuld. Pas alleen aan wat je anders rekent; de schuif telt er gewoon bij op.
+        </p>
+      )}
 
       {/* Verborgen i.p.v. weggelaten: alle velden gaan mee bij opslaan. */}
-      <div className={cn(opzet !== "voor" && "hidden")}>
-        <PriceLevel initial={Number(company.priceFactor) || 1} voorbeelden={voorbeelden} />
-      </div>
-      <div className={cn("space-y-4", opzet !== "zelf" && "hidden")}>
+      <div className={cn("space-y-4", !open && "hidden")}>
         {combi ? (
           <div className="space-y-4">
             <BaseTariffs company={company} errors={e} withMoveExtras mode={mode} setMode={setMode} />
@@ -597,18 +670,20 @@ export function TariffForm({
         )}
       </div>
 
-      {/* Opslaan blijft onderin in beeld bij een lang formulier. */}
-      <div className="sticky bottom-0 -mx-4 flex items-center gap-4 border-t bg-background/95 px-4 py-3 backdrop-blur md:-mx-8 md:px-8">
-        <Button type="submit" disabled={pending}>
-          {pending ? "Opslaan…" : "Tarieven opslaan"}
-        </Button>
+      {/* Opslaan zwevend rechtsonder (waar de WhatsApp-knop stond), altijd in beeld. */}
+      <div className="fixed right-5 bottom-5 z-40 flex flex-col items-end gap-2 print:hidden">
         {state.status === "success" && (
-          <span className="text-sm font-medium text-emerald-600">{state.message}</span>
+          <span className="rounded-lg bg-background px-3 py-1.5 text-sm font-medium text-emerald-600 shadow-md">{state.message}</span>
         )}
         {state.status === "error" && (
-          <span className="text-sm font-medium text-destructive">{state.message}</span>
+          <span className="rounded-lg bg-background px-3 py-1.5 text-sm font-medium text-destructive shadow-md">{state.message}</span>
         )}
+        <Button type="submit" size="lg" disabled={pending} className="h-12 rounded-full px-6 text-base shadow-lg">
+          {pending ? "Opslaan…" : "Tarieven opslaan"}
+        </Button>
       </div>
+      <div className="h-16" aria-hidden />
     </form>
+    </FactorContext.Provider>
   );
 }

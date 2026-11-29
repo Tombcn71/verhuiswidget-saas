@@ -229,6 +229,17 @@ export const leads = pgTable(
     // Ontruimingsgegevens (alleen bij moveType "ontruiming")
     clearance: jsonb("clearance").$type<ClearanceLead>(),
 
+    // Wat de verhuizer moet inplannen (wagens, ploeg, uren), vastgelegd bij de aanvraag.
+    planning: jsonb("planning").$type<{
+      vans: number;
+      truckM3: number;
+      moversPerVan: number;
+      hours: number;
+      workHours: number;
+      travelHours: number;
+      boxes: number;
+    }>(),
+
     // Prijs
     priceBreakdown: jsonb("price_breakdown")
       .notNull()

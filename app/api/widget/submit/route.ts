@@ -16,6 +16,7 @@ import { assignInvoiceNumber } from "@/lib/invoices";
 import { analyzePhotos, type PhotoInput } from "@/lib/gemini";
 import { calculatePrice, isRushDate } from "@/lib/pricing";
 import { approachKm } from "@/lib/route";
+import { planningRows } from "@/lib/planning";
 import { sendMarketBookingEmails, sendQuoteEmails } from "@/lib/email";
 import {
   CORS,
@@ -341,6 +342,7 @@ export async function POST(request: Request) {
       streetAccessible: parsed.move.streetAccessible,
     },
     priceBreakdown: price.breakdown,
+    planning: price.planning ?? null,
     subtotalCents: price.subtotalCents,
     vatCents: price.vatCents,
     totalCents: price.totalCents,
@@ -358,6 +360,8 @@ export async function POST(request: Request) {
       toAddress: parsed.move.toAddress || null,
       moveDate: parsed.move.moveDate || null,
       totalCents: price.totalCents,
+      planning: price.planning ? planningRows(price.planning, price.totalVolumeM3) : [],
+      extras,
       invoiceNumber,
       bookingUrl: bookingUrl(lead),
       leadUrl: `${appUrl()}/dashboard/leads/${lead.id}`,
