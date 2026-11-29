@@ -110,7 +110,7 @@ export function RouteForm() {
           onChange={(e) => setVraag(e.target.value)}
           placeholder="Stel je vraag aan onze slimme assistent"
           size={34}
-          className="min-w-0 flex-1 bg-transparent text-base outline-none"
+          className="min-w-0 flex-1 bg-transparent text-sm outline-none sm:text-base"
         />
         <button
           ref={knopRef}

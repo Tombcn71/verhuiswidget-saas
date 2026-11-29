@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "moverAI", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#1a73e8" };
+export const viewport: Viewport = { themeColor: "#1f9d55" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

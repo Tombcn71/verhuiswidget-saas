@@ -72,7 +72,7 @@ export default async function HomePage() {
 
       <main className="flex-1">
         <section className="bg-linear-to-b from-[#ecf8f1] to-background">
-          <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 py-12 sm:py-20 lg:grid-cols-2 lg:gap-16">
+          <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-12 px-6 py-12 sm:py-20 lg:grid-cols-2 lg:gap-16">
             <div>
               <h1 className="text-5xl font-bold tracking-tight sm:text-6xl">
                 De nieuwe manier van <span className={GROEN}>verhuizen.</span>
