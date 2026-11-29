@@ -103,7 +103,7 @@ export default async function HomePage() {
               slides={[
                 { top: "Een verhuizing regelen in 5 minuten,", accent: "niet in 10 dagen." },
                 { top: "Jij maakt een paar foto's,", accent: "de AI analyseert het volume en berekent in 1 minuut je prijs." },
-                { top: "Vandaag boeken,", accent: "morgen verhuizen." },
+                { top: "Foto's in plaats van een bezoek,", accent: "dat scheelt een rit. En dat scheelt CO₂-uitstoot." },
               ]}
             />
           </div>
