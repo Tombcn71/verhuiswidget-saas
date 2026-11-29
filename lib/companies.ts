@@ -222,6 +222,7 @@ export type CompanySettingsInput = Partial<
     | "boxPriceCents"
     | "storagePerMonthCents"
     | "minPriceCents"
+    | "priceFactor"
   >
 >;
 

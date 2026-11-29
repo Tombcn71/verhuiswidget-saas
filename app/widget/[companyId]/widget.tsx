@@ -72,6 +72,7 @@ export function Widget({
   prospect,
   calendlyUrl = null,
   limitReached = false,
+  markt = false,
 }: {
   company: CompanyPublic;
   demo?: boolean;
@@ -89,6 +90,8 @@ export function Widget({
   calendlyUrl?: string | null;
   /** Scans van de verhuizer op: alleen een contactformulier, geen scan of prijs. */
   limitReached?: boolean;
+  /** Marketplace: klant kiest na de opties een verhuizer uit de lijst. */
+  markt?: boolean;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   // Alle accenten in de widget (knoppen, toggles, koppen) in de kleur van de verhuizer.
@@ -227,6 +230,7 @@ export function Widget({
         demoContact={demoContact}
         prospect={prospect}
         calendlyUrl={calendlyUrl}
+        markt={markt}
         appChrome
         showToggle={showToggle}
         moveType={moveType}

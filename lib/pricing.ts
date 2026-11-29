@@ -77,6 +77,7 @@ type MoveTariffFields = Pick<
   | "tempoHours"
   | "tempoMovers"
   | "boxPriceCents"
+  | "priceFactor"
 >;
 
 /** Gemiddelde rijsnelheid van een verhuiswagen voor de reistijd. */
@@ -341,16 +342,21 @@ export function calculatePrice(
     });
   }
 
+  // Schuif van de verhuizer (goedkoper of duurder dan zijn tarieven): elk bedrag gaat mee.
+  const factor = Math.min(1.5, Math.max(0.5, Number(company.priceFactor) || 1));
   // Regels van €0 (bijv. prijs per m³ bij een uurtarief) niet tonen.
-  const shown = lines.filter((l) => l.amountCents > 0);
+  const shown = lines
+    .filter((l) => l.amountCents > 0)
+    .map((l) => (factor === 1 ? l : { ...l, amountCents: Math.round(l.amountCents * factor) }));
   let subtotal = shown.reduce((sum, l) => sum + l.amountCents, 0);
+  const minPrice = Math.round(company.minPriceCents * factor);
 
-  if (subtotal < company.minPriceCents) {
+  if (subtotal < minPrice) {
     shown.push({
       label: "Toeslag minimumtarief",
-      amountCents: company.minPriceCents - subtotal,
+      amountCents: minPrice - subtotal,
     });
-    subtotal = company.minPriceCents;
+    subtotal = minPrice;
   }
 
   const vat = Math.round(subtotal * Number(company.vatRate));

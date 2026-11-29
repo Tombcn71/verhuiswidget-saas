@@ -24,7 +24,7 @@ import {
 } from "@/app/_components/icons";
 import { FLOOR_TYPES, boxCount, totalVolume, type MovePlanning } from "@/lib/pricing";
 import { planningRows } from "@/lib/planning";
-import { CircleCheck, Clock, Globe, Info, Link2, Package, Truck, Users, type LucideIcon } from "lucide-react";
+import { ChevronRight, CircleCheck, Clock, Globe, Info, Link2, Loader2, Package, Truck, Users, type LucideIcon } from "lucide-react";
 import { upload } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/app/_components/logo";
@@ -156,6 +156,29 @@ const PLANNING_ICON: Record<string, LucideIcon> = {
   Volume: Package,
 };
 
+// Nep-inboedel per kamer voor de testmodus (zie analyzeAndContinue).
+const TEST_INBOEDEL: Record<string, InventoryItem[]> = {
+  Woonkamer: [
+    { name: "Driezitsbank", quantity: 1, volumeM3: 2.2, category: "meubel" },
+    { name: "Salontafel", quantity: 1, volumeM3: 0.4, category: "meubel" },
+    { name: "Tv-meubel", quantity: 1, volumeM3: 0.6, category: "meubel" },
+    { name: "Boekenkast", quantity: 1, volumeM3: 1.2, category: "meubel" },
+    { name: "Losse spullen (verhuisdozen)", quantity: 6, volumeM3: 0.06, category: "dozen" },
+  ],
+  Slaapkamer: [
+    { name: "Tweepersoonsbed", quantity: 1, volumeM3: 2.0, category: "meubel" },
+    { name: "Kledingkast", quantity: 1, volumeM3: 1.8, category: "meubel" },
+    { name: "Nachtkastje", quantity: 2, volumeM3: 0.15, category: "meubel" },
+    { name: "Losse spullen (verhuisdozen)", quantity: 5, volumeM3: 0.06, category: "dozen" },
+  ],
+  Keuken: [
+    { name: "Koelkast", quantity: 1, volumeM3: 0.8, category: "apparaat" },
+    { name: "Eettafel", quantity: 1, volumeM3: 1.0, category: "meubel" },
+    { name: "Stoel", quantity: 4, volumeM3: 0.2, category: "meubel" },
+    { name: "Losse spullen (verhuisdozen)", quantity: 8, volumeM3: 0.06, category: "dozen" },
+  ],
+};
+
 const STEPS = ["Foto's", "Inventaris", "Adressen", "Opties", "Contact", "Resultaat"];
 const LAST_INPUT_STEP = 4; // Contact — daarna volgt de offerte
 const RESULT_STEP = 5;
@@ -204,6 +227,7 @@ export function MoveFlow({
   demoContact,
   prospect,
   calendlyUrl = null,
+  markt = false,
 }: {
   company: CompanyPublic;
   demo: boolean;
@@ -228,6 +252,8 @@ export function MoveFlow({
   prospect?: string;
   /** Demo: "Plan een adviesgesprek" aan het eind. */
   calendlyUrl?: string | null;
+  /** Marketplace: na de opties kiest de klant een verhuizer uit de lijst met prijzen. */
+  markt?: boolean;
 }) {
   const chrome = demo || appChrome;
 
@@ -326,6 +352,18 @@ export function MoveFlow({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
+  // Marketplace: prijzen van de aangesloten verhuizers (één scan, eigen tarieven) en de keuze.
+  const [verhuizers, setVerhuizers] = useState<
+    { key: string; id: string; name: string; logoUrl: string | null; totalCents: number }[] | null
+  >(null);
+  const [gekozen, setGekozen] = useState<string | null>(null);
+  // Marketplace, laatste stap: eerst de prijzen (lijst → detail), dan pas gegevens en betalen.
+  const [fase, setFase] = useState<"lijst" | "detail" | "contact" | "betalen">("lijst");
+  // Gesimuleerde iDEAL-betaling van de aanbetaling (nog geen echte Stripe).
+  const [bank, setBank] = useState<string | null>(null);
+  const marktKeuze = markt && step === LAST_INPUT_STEP;
+  // Lokaal testen zonder kosten: de AI-analyse wordt nagebootst (nooit op de live site).
+  const testAnalyse = markt && process.env.NODE_ENV === "development";
   // Demo: "boeken" zonder echte lead; toont wat er in het echt gebeurt.
   const [demoBooked, setDemoBooked] = useState(false);
 
@@ -420,6 +458,24 @@ export function MoveFlow({
   const [cameraRoom, setCameraRoom] = useState<string | null>(null);
   const [cameraFailed, setCameraFailed] = useState(false);
 
+  // Marketplace: eerst de kamer kiezen, dan per kamer "Foto maken" of "Uploaden".
+  const [keuzeKamer, setKeuzeKamer] = useState<string | null>(null);
+  const openKamer = (room: string, methode: "camera" | "gallery") => {
+    setPhotoMethod(methode);
+    setKeuzeKamer(null);
+    pendingRoomRef.current = room;
+    setError(null);
+    if (methode === "camera" && !cameraFailed && canUseInAppCamera()) {
+      setCameraRoom(room);
+      return;
+    }
+    const input = fileInputRef.current;
+    if (!input) return;
+    if (methode === "camera") input.setAttribute("capture", "environment");
+    else input.removeAttribute("capture");
+    input.click();
+  };
+
   const openRoomPicker = (room: string) => {
     pendingRoomRef.current = room;
     setError(null);
@@ -497,19 +553,25 @@ export function MoveFlow({
   }, [isClearance, fromPoint, toPoint]);
 
   const stepValid = useMemo(() => {
-    if (step === 0) return photos.length > 0;
+    if (step === 0) return photos.length > 0 || testAnalyse;
     if (step === 2)
       return isClearance
         ? !!from.resolved
         : !!from.resolved && !!to.resolved && Number(distanceKm) > 0;
+    if (marktKeuze && fase === "lijst") return false;
+    if (marktKeuze && fase === "detail") return !!gekozen;
+    if (marktKeuze && fase === "contact")
+      return name.trim().length > 1 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) && isValidPhone(phone);
+    if (marktKeuze && fase === "betalen") return !!bank;
     if (step === LAST_INPUT_STEP)
       return (
+        (!markt || !!gekozen) &&
         name.trim().length > 1 &&
         /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) &&
         isValidPhone(phone)
       );
     return true;
-  }, [step, name, email, phone, photos.length, isClearance, from.resolved, to.resolved, distanceKm]);
+  }, [step, name, email, phone, photos.length, isClearance, from.resolved, to.resolved, distanceKm, markt, gekozen, marktKeuze, fase, bank, testAnalyse]);
 
   const flatInventory = useMemo<InventoryItem[]>(
     () =>
@@ -521,6 +583,43 @@ export function MoveFlow({
 
   const boxTotal = useMemo(() => boxCount(flatInventory), [flatInventory]);
 
+  useEffect(() => {
+    if (!markt || step !== LAST_INPUT_STEP || verhuizers) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/markt/prijzen", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            inventory: flatInventory,
+            move: {
+              fromFloor,
+              hasElevator,
+              streetAccessible,
+              moveDate,
+              distanceKm: Number(distanceKm) || 0,
+              fromPoint: from.resolved ? { lat: from.resolved.lat, lon: from.resolved.lon } : null,
+              toPoint: to.resolved ? { lat: to.resolved.lat, lon: to.resolved.lon } : null,
+            },
+            options: { packing, assembly, boxes, storageMonths: Number(storageMonths) || 0 },
+          }),
+        });
+        const data = await res.json();
+        if (!cancelled) {
+          if (!res.ok) throw new Error(data.error ?? "Prijzen berekenen mislukte.");
+          setVerhuizers(data.verhuizers);
+        }
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : "Prijzen berekenen mislukte.");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [markt, step, verhuizers]);
+
   // Test je tarieven: staan de foto's van de voorbeeldwoning er nog ongewijzigd?
   const sampleUntouched =
     !!sampleHome &&
@@ -528,6 +627,23 @@ export function MoveFlow({
     photos.every((p) => p.id.startsWith(`${sampleHome.id}-`));
 
   async function analyzeAndContinue(fresh = false) {
+    // Testmodus (marketplace, alleen lokaal): geen betaalde AI-analyse, maar een nep-inboedel.
+    if (testAnalyse) {
+      setAnalyzing(true);
+      setError(null);
+      await new Promise((r) => setTimeout(r, 1500));
+      const kamers = [...new Set(photos.map((p) => p.room))];
+      const rooms = (kamers.length ? kamers : ["Woonkamer", "Slaapkamer", "Keuken"]).map((naam) => ({
+        name: naam,
+        photoCount: Math.max(1, photos.filter((p) => p.room === naam).length),
+        items: TEST_INBOEDEL[naam] ?? TEST_INBOEDEL.Woonkamer,
+      }));
+      setRoomInventory(rooms);
+      setRoomCount(String(rooms.length));
+      setAnalyzing(false);
+      setStep(1);
+      return;
+    }
     // Voorbeeldwoning die de AI al eens analyseerde: meteen door, zodat de
     // verhuizer na het aanpassen van zijn tarieven niet opnieuw hoeft te wachten.
     if (preview && sampleHome && sampleUntouched && !fresh) {
@@ -652,7 +768,7 @@ export function MoveFlow({
             inventory: flatInventory,
           }
         : {
-            companyId: company.id,
+            companyId: (markt && verhuizers?.find((v) => v.key === gekozen)?.id) || company.id,
             source,
             moveType,
             customer: { name, email, phone },
@@ -749,7 +865,7 @@ export function MoveFlow({
     </div>
   );
 
-  const roomPickerOpen = photoMethod !== null;
+  const roomPickerOpen = markt || photoMethod !== null;
 
   // "Plan een adviesgesprek" in de demo. Persoonlijke demolink: via /gesprek, dat de
   // klik vastlegt en de opvolgmail schrapt. Anders Calendly met naam/e-mail ingevuld.
@@ -855,12 +971,14 @@ export function MoveFlow({
           </>
         ) : (
           <>
-            <button
-              onClick={() => setPhotoMethod(null)}
-              className="text-xs text-slate-500 hover:text-slate-700"
-            >
-              ‹ Andere methode
-            </button>
+            {!markt && (
+              <button
+                onClick={() => setPhotoMethod(null)}
+                className="text-xs text-slate-500 hover:text-slate-700"
+              >
+                ‹ Andere methode
+              </button>
+            )}
             <h2 className="mt-2 text-3xl font-bold tracking-tight">
               Welke{" "}
               <span className="text-(--accent)">
@@ -871,7 +989,9 @@ export function MoveFlow({
             <p className="mx-auto mt-1 max-w-xs text-sm text-slate-600">
               {onspot
                 ? "Kamer voor kamer. Je kunt altijd terug om er een toe te voegen."
-                : "Maak foto's kamer voor kamer, je kan altijd terug om meer toe te voegen."}
+                : markt
+                  ? "Tik op een ruimte en maak een paar foto's. Daarna de volgende."
+                  : "Maak foto's kamer voor kamer, je kan altijd terug om meer toe te voegen."}
             </p>
           </>
         )}
@@ -903,16 +1023,16 @@ export function MoveFlow({
           <div className="grid grid-cols-2 gap-3">
             <button
               onClick={() => setPhotoMethod("camera")}
-              className="flex flex-col items-center gap-2 rounded-xl border border-slate-200 p-5 text-center hover:bg-slate-50"
+              className="flex flex-col items-center gap-2 rounded-xl border-2 border-slate-900 p-5 text-center text-slate-700 transition"
             >
-              <Camera className="h-10 w-10 text-slate-700" />
+              <Camera className="h-10 w-10" />
               <span className="text-sm font-semibold">Camera</span>
             </button>
             <button
               onClick={() => setPhotoMethod("gallery")}
-              className="flex flex-col items-center gap-2 rounded-xl border border-slate-200 p-5 text-center hover:bg-slate-50"
+              className="flex flex-col items-center gap-2 rounded-xl border-2 border-slate-200 p-5 text-center text-slate-700 transition hover:border-slate-300"
             >
-              <ImageIcon className="h-10 w-10 text-slate-700" />
+              <ImageIcon className="h-10 w-10" />
               <span className="text-sm font-semibold">Gallerij</span>
             </button>
             {demo && (
@@ -955,8 +1075,10 @@ export function MoveFlow({
                 return (
                   <button
                     key={label}
-                    onClick={() => openRoomPicker(label)}
-                    className="relative flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 p-3 text-center hover:bg-slate-50"
+                    onClick={() => (markt ? setKeuzeKamer(label) : openRoomPicker(label))}
+                    className={`relative flex flex-col items-center gap-1.5 rounded-xl border p-3 text-center hover:bg-slate-50 ${
+                      markt && keuzeKamer === label ? "border-(--accent) ring-2 ring-(--accent)/20" : "border-slate-200"
+                    }`}
                   >
                     {count > 0 && (
                       <span
@@ -971,6 +1093,30 @@ export function MoveFlow({
                 );
               })}
             </div>
+
+            {markt && keuzeKamer && (
+              <div className="rounded-2xl border border-slate-200 p-4 animate-in fade-in slide-in-from-top-1 duration-200">
+                <p className="text-center text-sm font-semibold">{keuzeKamer}</p>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => openKamer(keuzeKamer, "camera")}
+                    className="flex flex-col items-center gap-2 rounded-xl border border-(--accent) bg-(--accent)/10 p-4 text-(--accent)"
+                  >
+                    <Camera className="h-7 w-7" />
+                    <span className="text-sm font-semibold">Foto maken</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openKamer(keuzeKamer, "gallery")}
+                    className="flex flex-col items-center gap-2 rounded-xl border border-slate-200 p-4 hover:bg-slate-50"
+                  >
+                    <ImageIcon className="h-7 w-7 text-slate-700" />
+                    <span className="text-sm font-semibold">Uploaden</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             {showCustomRoom ? (
               <div className="flex gap-2">
@@ -1182,8 +1328,159 @@ export function MoveFlow({
   );
 
   // --- Stap 1: contact ---
+  const gekozenVerhuizer = verhuizers?.find((v) => v.key === gekozen) ?? null;
+  const verhuizerLogo = (v: { name: string; logoUrl: string | null }, groot = false) =>
+    v.logoUrl ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={v.logoUrl} alt="" className={`${groot ? "h-20 w-20" : "h-12 w-12"} shrink-0 rounded-xl object-contain`} />
+    ) : (
+      <span
+        className={`${groot ? "h-20 w-20 text-3xl" : "h-12 w-12 text-lg"} flex shrink-0 items-center justify-center rounded-xl bg-slate-100 font-bold text-slate-600`}
+      >
+        {v.name.charAt(0)}
+      </span>
+    );
+
+  // Marketplace: korte bevestiging na het (gesimuleerd) betalen, in plaats van het hele offerteoverzicht.
+  const marktBevestiging = gekozenVerhuizer && (
+    <div className="py-6 text-center">
+      <span className={`mx-auto flex size-16 items-center justify-center rounded-full text-white ${ACCENT_BG}`}>
+        <CircleCheck className="size-8" />
+      </span>
+      <h2 className="mt-5 text-3xl font-bold tracking-tight">
+        Je verhuizing is <span className="text-(--accent)">geboekt!</span>
+      </h2>
+      <p className="mt-3 font-semibold">{gekozenVerhuizer.name}</p>
+      <p className="text-sm text-slate-600">
+        {moveDate ? new Date(moveDate).toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" }) : "Datum in overleg"}
+      </p>
+      <p className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-sm">
+        Aanbetaling van <strong>{fmt(Math.round(gekozenVerhuizer.totalCents / 10))}</strong> ontvangen
+      </p>
+      <p className="mx-auto mt-4 max-w-xs text-sm text-slate-600">
+        De bevestiging staat in je mail. {gekozenVerhuizer.name} neemt contact met je op. Na de verhuizing krijg je de factuur en betaal je de rest met een Tikkie.
+      </p>
+    </div>
+  );
+
   const contactBody = (
     <div className="space-y-4">
+      {marktKeuze && fase === "lijst" && (
+        <div>
+          <h2 className="text-center text-3xl font-bold tracking-tight">
+            Kies je <span className="text-(--accent)">verhuizer</span>
+          </h2>
+          {!verhuizers ? (
+            <p className="mt-4 flex items-center justify-center gap-2 text-sm text-slate-600">
+              <Loader2 className="h-4 w-4 animate-spin" /> Prijzen berekenen…
+            </p>
+          ) : (
+            <div className="mt-4 space-y-3">
+              {verhuizers.map((v) => (
+                <button
+                  key={v.key}
+                  type="button"
+                  onClick={() => {
+                    setGekozen(v.key);
+                    setFase("detail");
+                  }}
+                  className="flex w-full items-center gap-4 rounded-2xl border-2 border-slate-200 p-4 text-left transition hover:border-(--accent)"
+                >
+                  {verhuizerLogo(v)}
+                  <span className="flex-1 font-semibold">{v.name}</span>
+                  <span className="text-lg font-bold">{fmt(v.totalCents)}</span>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {marktKeuze && fase === "detail" && gekozenVerhuizer && (
+        <div>
+          <div className="flex flex-col items-center text-center">
+            {verhuizerLogo(gekozenVerhuizer, true)}
+            <h2 className="mt-3 text-2xl font-bold tracking-tight">{gekozenVerhuizer.name}</h2>
+            <p className="mt-2 text-4xl font-bold text-(--accent)">{fmt(gekozenVerhuizer.totalCents)}</p>
+            <p className="text-sm text-slate-500">Vaste prijs, inclusief btw</p>
+          </div>
+          <dl className="mt-6 divide-y divide-slate-100 rounded-2xl border border-slate-200 text-sm">
+            {[
+              ["Inboedel", `${totalVolume(flatInventory).toFixed(1).replace(".", ",")} m³`],
+              ["Van", fromAddress],
+              ["Naar", toAddress],
+              ["Verhuisdatum", moveDate ? new Date(moveDate).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" }) : "In overleg"],
+              ["Extra", [packing && "Inpakken", assembly && "Montage", boxes && "Dozen", Number(storageMonths) > 0 && "Opslag"].filter(Boolean).join(", ") || "Geen"],
+            ].map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-4 px-4 py-3">
+                <dt className="text-slate-500">{k}</dt>
+                <dd className="text-right font-medium">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-4 text-center text-sm text-slate-600">
+            Nu 10% aanbetaling met iDEAL. De rest betaal je na de verhuizing met een Tikkie.
+          </p>
+          <button type="button" onClick={() => setFase("lijst")} className="mt-4 w-full text-center text-sm text-slate-600 underline">
+            Andere verhuizer kiezen
+          </button>
+        </div>
+      )}
+      {marktKeuze && fase === "contact" && gekozenVerhuizer && (
+        <div>
+          <h2 className="text-center text-3xl font-bold tracking-tight">
+            Bijna <span className="text-(--accent)">geboekt</span>
+          </h2>
+          <p className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-center text-sm">
+            <span className="font-semibold">{gekozenVerhuizer.name}</span> · {fmt(gekozenVerhuizer.totalCents)}
+          </p>
+          <div className="mt-5 space-y-4">
+            <label className="block text-sm font-medium">
+              Je naam
+              <input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Bijv. Jan de Vries" className={`${inputCls} mt-1.5`} />
+            </label>
+            <label className="block text-sm font-medium">
+              E-mailadres
+              <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="naam@voorbeeld.nl" className={`${inputCls} mt-1.5`} />
+            </label>
+            <label className="block text-sm font-medium">
+              Telefoonnummer
+              <input type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="06 12345678" className={`${inputCls} mt-1.5`} />
+            </label>
+          </div>
+          <p className="mt-4 text-sm text-slate-600">
+            Je betaalt nu een aanbetaling van <strong>{fmt(Math.round(gekozenVerhuizer.totalCents / 10))}</strong> (10%). Na de verhuizing krijg je de factuur van {gekozenVerhuizer.name} en betaal je de rest makkelijk met een Tikkie. Een kopie van je boeking komt in je mail.
+          </p>
+        </div>
+      )}
+      {marktKeuze && fase === "betalen" && gekozenVerhuizer && (
+        <div>
+          <div className="rounded-2xl border border-slate-200 p-5">
+            <div className="flex items-center justify-between">
+              <span className="rounded-md bg-[#cc0066] px-2 py-1 text-xs font-bold text-white">iDEAL</span>
+              <span className="text-xs text-slate-500">Beveiligde betaling</span>
+            </div>
+            <p className="mt-4 text-sm text-slate-600">Aanbetaling aan moverAI</p>
+            <p className="text-3xl font-bold">{fmt(Math.round(gekozenVerhuizer.totalCents / 10))}</p>
+            <p className="mt-5 text-sm font-medium">Kies je bank</p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {["ING", "Rabobank", "ABN AMRO", "SNS", "ASN Bank", "bunq"].map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  onClick={() => setBank(b)}
+                  className={`rounded-xl border-2 px-3 py-2.5 text-sm font-semibold ${bank === b ? "border-(--accent) bg-slate-50" : "border-slate-200"}`}
+                >
+                  {b}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="mt-3 text-center text-xs text-slate-500">Testomgeving: er wordt nog niets afgeschreven.</p>
+        </div>
+      )}
+      {!markt && (
+        <>
       {chrome && (
         <div className="text-center">
           <h2 className="text-3xl font-bold tracking-tight">
@@ -1239,6 +1536,8 @@ export function MoveFlow({
           </span>
         )}
       </label>
+        </>
+      )}
     </div>
   );
 
@@ -1286,7 +1585,10 @@ export function MoveFlow({
       )}
 
       {(roomInventory ?? []).map((room) => {
-        const roomPhotos = photos.filter((p) => p.room === room.name);
+        // Testmodus: altijd de voorbeeldfoto met groene labels, welke foto's er ook zijn gemaakt.
+        const roomPhotos: { url: string }[] = testAnalyse
+          ? [{ url: "/hand-groen.jpg" }]
+          : photos.filter((p) => p.room === room.name);
         return (
         <div key={room.name} className="overflow-hidden rounded-xl border border-slate-200">
           <div className="flex items-center gap-3 p-3">
@@ -1967,14 +2269,29 @@ export function MoveFlow({
       ? "Start AI-analyse"
       : step === 1
         ? "Bevestigen"
-        : step === LAST_INPUT_STEP
+        : marktKeuze && fase === "detail"
+          ? "Boeken"
+          : marktKeuze && fase === "contact"
+            ? "Naar betalen"
+            : marktKeuze && gekozenVerhuizer
+            ? `Betaal ${fmt(Math.round(gekozenVerhuizer.totalCents / 10))}`
+            : step === LAST_INPUT_STEP
           ? onspot
             ? "Offerte maken"
             : "Ontvang je offerte"
           : "Volgende";
 
+  // Terug: in de marketplace-keuze eerst een fase terug (gegevens → detail → lijst).
+  const terug = () => {
+    const vorige = { detail: "lijst", contact: "detail", betalen: "contact" } as const;
+    if (marktKeuze && fase !== "lijst") return setFase(vorige[fase]);
+    setStep((s) => Math.max(0, s - 1));
+  };
+
   const onNext = () => {
     if (step === 0) return void analyzeAndContinue();
+    if (marktKeuze && fase === "detail") return setFase("contact");
+    if (marktKeuze && fase === "contact") return setFase("betalen");
     if (step === LAST_INPUT_STEP) return void submit();
     setStep((s) => s + 1);
   };
@@ -2006,7 +2323,7 @@ export function MoveFlow({
           <button
             onClick={
               step > 0
-                ? () => setStep((s) => Math.max(0, s - 1))
+                ? terug
                 : (onBackToIntro ??
                   (() =>
                     backUrl
@@ -2054,14 +2371,14 @@ export function MoveFlow({
           {step === 2 && adressenBody}
           {step === 3 && optiesBody}
           {step === LAST_INPUT_STEP && contactBody}
-          {step === RESULT_STEP && resultaatBody}
+          {step === RESULT_STEP && (markt ? marktBevestiging : resultaatBody)}
         </div>
 
         {error && (
           <p className="mb-2 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>
         )}
 
-        {step < RESULT_STEP && (
+        {step < RESULT_STEP && !(marktKeuze && fase === "lijst") && (
           <button
             onClick={onNext}
             disabled={!stepValid || submitting}
@@ -2121,17 +2438,17 @@ export function MoveFlow({
       {step === 2 && adressenBody}
       {step === 3 && optiesBody}
       {step === LAST_INPUT_STEP && contactBody}
-      {step === RESULT_STEP && resultaatBody}
+      {step === RESULT_STEP && (markt ? marktBevestiging : resultaatBody)}
 
       {error && (
         <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>
       )}
 
       {/* Navigatie */}
-      {step < RESULT_STEP && (
+      {step < RESULT_STEP && !(marktKeuze && fase === "lijst") && (
         <div className="mt-6 flex items-center justify-between">
           <button
-            onClick={() => setStep((s) => Math.max(0, s - 1))}
+            onClick={terug}
             disabled={step === 0 || submitting}
             className="text-sm text-slate-600 disabled:opacity-0"
           >

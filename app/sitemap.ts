@@ -3,6 +3,7 @@ import { SITE_URL } from "@/lib/site";
 
 const PAGES: { path: string; priority: number; lastModified?: string }[] = [
   { path: "", priority: 1 },
+  { path: "/zakelijk", priority: 0.9 },
   { path: "/onlink", priority: 0.9 },
   { path: "/onsite", priority: 0.9 },
   { path: "/onspot", priority: 0.9 },

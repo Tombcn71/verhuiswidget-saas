@@ -16,6 +16,73 @@ import { Label } from "@/components/ui/label";
 
 const initialState: TariffFormState = { status: "idle" };
 
+/**
+ * Schuif "goedkoper of duurder": al je prijzen gaan in één keer mee, op je website én op de
+ * marketplace. Wordt bewaard met de rest van het formulier.
+ */
+function PriceLevel({ initial, voorbeelden }: { initial: number; voorbeelden: Voorbeeld[] }) {
+  const [pct, setPct] = useState(Math.round((initial - 1) * 100));
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Goedkoper of duurder</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <p className="text-sm text-muted-foreground">
+          Zet de schuif en al je prijzen gaan in één keer mee. Dit geldt voor je website, je linkjes en de marketplace.
+        </p>
+        <p className="text-3xl font-bold">
+          {pct === 0 ? "Je eigen tarieven" : pct < 0 ? `${-pct}% goedkoper` : `${pct}% duurder`}
+        </p>
+        <input
+          type="range"
+          min={-50}
+          max={50}
+          step={1}
+          value={pct}
+          aria-label="Goedkoper of duurder dan je tarieven, in procenten"
+          onChange={(e) => setPct(Number(e.target.value))}
+          className="w-full accent-[var(--primary)]"
+        />
+        <div className="flex justify-between text-sm text-muted-foreground">
+          <span>50% goedkoper</span>
+          <span>100%</span>
+          <span>50% duurder</span>
+        </div>
+        {voorbeelden.length > 0 && (
+          <div className="divide-y rounded-xl border">
+            {voorbeelden.map((v) => (
+              <div key={v.title} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
+                <span>
+                  <span className="font-semibold">{v.title}</span>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {v.areaM2} m² · {String(v.m3).replace(".", ",")} m³
+                  </span>
+                </span>
+                <span className="font-bold tabular-nums">
+                  {((v.totalCents * (1 + pct / 100)) / 100).toLocaleString("nl-NL", {
+                    style: "currency",
+                    currency: "EUR",
+                    maximumFractionDigits: 0,
+                  })}
+                </span>
+              </div>
+            ))}
+            <p className="px-4 py-2 text-xs text-muted-foreground">
+              Wat je klant betaalt, inclusief btw, bij 15 km en zonder extra opties. Andere tarieven wijzigen? Sla eerst op.
+            </p>
+          </div>
+        )}
+        <input type="hidden" name="priceFactor" value={(1 + pct / 100).toFixed(2)} />
+        <Button type="button" variant="outline" size="sm" disabled={pct === 0} onClick={() => setPct(0)}>
+          Terug naar 100%
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
 const money = (cents: number) => (cents / 100).toFixed(2);
 
 function Field({
@@ -468,12 +535,16 @@ function ClearanceTariffsFields({
   );
 }
 
+export type Voorbeeld = { title: string; areaM2: number; m3: number; totalCents: number };
+
 export function TariffForm({
   company,
   serviceType,
+  voorbeelden = [],
 }: {
   company: Company;
   serviceType: ServiceType;
+  voorbeelden?: Voorbeeld[];
 }) {
   const [state, formAction, pending] = useActionState(updateTariffs, initialState);
   const e = state.errors ?? {};
@@ -493,6 +564,7 @@ export function TariffForm({
 
   return (
     <form ref={formRef} action={formAction} className="space-y-4">
+      <PriceLevel initial={Number(company.priceFactor) || 1} voorbeelden={voorbeelden} />
       <TariffImport apply={applyImport} />
       <div className="space-y-4">
         {combi ? (

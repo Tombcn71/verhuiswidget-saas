@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
  * (widget, demo-widget, boekingspagina) hoort bij de huisstijl van de verhuizer. De presentatie
  * en de reels zijn ontworpen op wit.
  */
-const LIGHT_ONLY = /^\/(widget|demo|boeken|presentatie|reel)(\/|$)/;
+const LIGHT_ONLY = /^\/(widget|demo|boeken|presentatie|reel|verhuizen)(\/|$)/;
 
 /**
  * Elk bezoek begint zoals het systeem staat (licht/donker); er wordt niets

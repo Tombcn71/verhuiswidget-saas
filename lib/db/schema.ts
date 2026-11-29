@@ -120,6 +120,8 @@ export const companies = pgTable("companies", {
   boxPriceCents: integer("box_price_cents").notNull().default(0), // verhuisdoos per stuk; €0 = niet aangeboden
   storagePerMonthCents: integer("storage_per_month_cents").notNull().default(9500),
   minPriceCents: integer("min_price_cents").notNull().default(15000),
+  // Schuif "goedkoper of duurder dan de standaardprijzen": factor op alle bedragen (1 = 100%).
+  priceFactor: numeric("price_factor", { precision: 4, scale: 2 }).notNull().default("1.00"),
   vatRate: numeric("vat_rate", { precision: 4, scale: 3 }).notNull().default("0.210"),
 
   // Verhuizen: arbeid & reistijd

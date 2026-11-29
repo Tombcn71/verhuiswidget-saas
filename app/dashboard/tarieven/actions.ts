@@ -55,6 +55,7 @@ const schema = z.object({
   boxPrice: euros,
   storagePerMonth: euros,
   minPrice: euros,
+  priceFactor: num(1.5),
   moveFloorSurcharge: euros,
   liftFee: euros,
   truckAccess: euros,
@@ -145,6 +146,7 @@ export async function updateTariffs(
     update.boxPriceCents = toCents(d.boxPrice ?? 0);
     update.storagePerMonthCents = toCents(d.storagePerMonth ?? 0);
     update.minPriceCents = toCents(d.minPrice ?? 0);
+    if (d.priceFactor !== undefined) update.priceFactor = Math.min(1.5, Math.max(0.5, d.priceFactor)).toFixed(2);
     update.moveFloorSurchargeCents = toCents(d.moveFloorSurcharge ?? 0);
     update.liftFeeCents = toCents(d.liftFee ?? 0);
     update.truckAccessSurchargeCents = toCents(d.truckAccess ?? 0);

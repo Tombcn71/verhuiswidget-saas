@@ -27,7 +27,7 @@ export default async function OrganizationPage({ searchParams }: PageProps<"/org
 
   return (
     <div className="flex min-h-full flex-col items-center justify-center bg-muted px-6 py-16">
-      <Link href="/" className="mb-8">
+      <Link href="/zakelijk" className="mb-8">
         <Logo />
       </Link>
       {/* Geen uitnodigscherm direct na aanmaken: het plan (en dus het aantal
