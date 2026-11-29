@@ -101,9 +101,9 @@ export default async function HomePage() {
           <div className="mx-auto w-full max-w-4xl px-6 pt-14">
             <TextSlider
               slides={[
-                { top: "Een verhuizing regelen in 5 minuten,", accent: "niet in 10 dagen." },
-                { top: "Jij maakt een paar foto's,", accent: "de AI analyseert het volume en berekent in 1 minuut je prijs." },
-                { top: "Foto's in plaats van een bezoek,", accent: "dat scheelt een rit. En dat scheelt CO₂-uitstoot." },
+                { top: "Maak een paar foto's;", accent: "de AI analyseert direct het volume en berekent binnen 1 minuut je prijs." },
+                { top: "Je verhuizing geregeld in 5 minuten,", accent: "in plaats van 10 dagen." },
+                { top: "Geen huisbezoek vooraf meer nodig:", accent: "dat scheelt een rit én CO₂-uitstoot." },
               ]}
             />
           </div>
