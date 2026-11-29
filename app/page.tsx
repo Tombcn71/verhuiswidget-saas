@@ -60,8 +60,8 @@ export default async function HomePage() {
               </>
             ) : (
               <Link
-                href="/inloggen"
-                className="rounded-full border border-slate-300 px-4 py-2 text-sm font-medium hover:border-[#1f9d55] hover:text-[#1f9d55]"
+                href="/registreren"
+                className="rounded-full bg-[#1f9d55] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#17803f]"
               >
                 Voor bedrijven
               </Link>
