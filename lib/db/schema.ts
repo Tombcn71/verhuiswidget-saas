@@ -11,6 +11,7 @@ import {
   index,
   doublePrecision,
   boolean,
+  pgSequence,
 } from "drizzle-orm/pg-core";
 
 /**
@@ -101,7 +102,15 @@ export const companies = pgTable("companies", {
   baseLat: doublePrecision("base_lat"),
   baseLon: doublePrecision("base_lon"),
   logoUrl: text("logo_url"),
-  primaryColor: text("primary_color").notNull().default("#1a73e8"),
+  primaryColor: text("primary_color").notNull().default("#1f9d55"),
+  // Factuurgegevens (op de factuur aan de klant).
+  kvkNumber: text("kvk_number"),
+  vatNumber: text("vat_number"),
+  iban: text("iban"),
+  // Laatst gebruikte factuurvolgnummer (doorlopend per bedrijf).
+  invoiceSeq: integer("invoice_seq").notNull().default(0),
+  // Staat in de prijsvergelijking van de marketplace. Pas aan na goedkeuring door moverAI (Admin → Verhuizers).
+  markt: boolean("markt").notNull().default(false),
 
   // Welke dienst(en) dit bedrijf aanbiedt: "verhuizen" | "ontruimen" | "beide".
   // Stuurt de widget-toggle en het dashboard aan.
@@ -237,10 +246,19 @@ export const leads = pgTable(
     // Automatische mails aan de klant (elk hooguit één keer).
     followUpSentAt: timestamp("follow_up_sent_at", { withTimezone: true }),
     reviewRequestSentAt: timestamp("review_request_sent_at", { withTimezone: true }),
+    // Factuur (marketplace-boeking): vast nummer, toegekend bij het boeken.
+    invoiceNumber: text("invoice_number"),
+    invoicedAt: timestamp("invoiced_at", { withTimezone: true }),
+    // Commissiefactuur van moverAI aan de verhuizer, op de verhuisdag (marketplace).
+    commissionInvoiceNumber: text("commission_invoice_number"),
+    commissionInvoicedAt: timestamp("commission_invoiced_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("leads_company_id_created_at_idx").on(t.companyId, t.createdAt.desc())],
 );
+
+/** Doorlopend nummer voor de commissiefacturen van moverAI (MAI-2026-0001). */
+export const commissionInvoiceSeq = pgSequence("commission_invoice_seq");
 
 // --- Gedeelde JSON-types ---
 

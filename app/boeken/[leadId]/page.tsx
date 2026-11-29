@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Check } from "lucide-react";
+import { Check, Download } from "lucide-react";
 import { getCompanyById } from "@/lib/companies";
 import { getLeadForBooking } from "@/lib/leads";
+import { invoiceFromLead } from "@/lib/invoices";
+import { InvoiceView, invoiceColor } from "@/app/dashboard/_invoice/invoice-view";
 import { formatDate, formatDateTime, formatEuroCents } from "@/lib/format";
 import { confirmBooking } from "./actions";
 import { DemoBooking } from "./demo-booking";
@@ -27,6 +29,35 @@ export default async function BookingPage({
   if (!lead) notFound();
   const company = await getCompanyById(lead.companyId);
   if (!company) notFound();
+
+  // Marketplace-boeking: de klant ziet zijn boeking met de factuur om te downloaden.
+  const invoice = invoiceFromLead(lead);
+  if (invoice) {
+    return (
+      <div className="min-h-dvh bg-slate-50 px-4 py-10">
+        <div className="mx-auto max-w-3xl">
+          <div className="mb-6 text-center">
+            <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+              <Check className="size-7" />
+            </div>
+            <h1 className="mt-4 text-2xl font-bold tracking-tight">Je verhuizing is geboekt</h1>
+            <p className="mt-2 text-slate-600">
+              Bij {company.name}
+              {lead.moveDate ? ` op ${formatDate(lead.moveDate)}` : ""}. Je betaalt op de verhuisdag, als alles klaar is.
+            </p>
+            <a
+              href={`/boeken/${lead.id}/factuur?t=${encodeURIComponent(token)}`}
+              className="mt-5 inline-flex items-center gap-2 rounded-full px-6 py-3 font-semibold text-white shadow-md transition hover:brightness-95"
+              style={{ background: invoiceColor(company.primaryColor) }}
+            >
+              <Download className="size-4" /> Download factuur
+            </a>
+          </div>
+          <InvoiceView seller={company} invoice={invoice} forCustomer />
+        </div>
+      </div>
+    );
+  }
 
   const what = lead.moveType === "ontruiming" ? "ontruiming" : "verhuizing";
   const accepted = lead.acceptedAt !== null || lead.status === "gewonnen";

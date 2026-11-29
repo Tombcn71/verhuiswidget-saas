@@ -133,7 +133,9 @@ export function hasAccess(company: Company): boolean {
  * Na een verlopen proef zonder betaling blijft de widget werken, maar zijn leads
  * van ná de proef afgeschermd tot er betaald is. Oudere leads blijven zichtbaar.
  */
-export function isLeadLocked(company: Company, lead: { createdAt: Date }): boolean {
+export function isLeadLocked(company: Company, lead: { createdAt: Date; source?: string }): boolean {
+  // Marketplace-boekingen nooit: daarvoor betaalt de verhuizer commissie, geen abonnement.
+  if (lead.source === "markt") return false;
   return !hasAccess(company) && lead.createdAt > company.trialEndsAt;
 }
 

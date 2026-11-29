@@ -9,6 +9,7 @@ import {
 } from "@/lib/demo";
 import { seatLimit, type PlanId } from "@/lib/plans";
 import { slugify } from "@/lib/slug";
+import { sendNewCompanyNotice } from "@/lib/email";
 import type { SubscriptionStatus } from "@/lib/stripe";
 
 export async function getCompanyByOrgId(clerkOrgId: string): Promise<Company | null> {
@@ -71,6 +72,8 @@ export async function getOrCreateCompany(input: {
 
   if (created) {
     await syncSeatLimit(created);
+    // Seintje aan moverAI: nieuwe aanmelding om goed te keuren (Admin → Verhuizers). Niet fataal.
+    await sendNewCompanyNotice(created).catch(() => {});
     return created;
   }
 
@@ -189,6 +192,9 @@ export type CompanySettingsInput = Partial<
     | "baseLon"
     | "logoUrl"
     | "primaryColor"
+    | "kvkNumber"
+    | "vatNumber"
+    | "iban"
     | "serviceType"
     | "ontruimenTariffs"
     | "quoteFollowUp"

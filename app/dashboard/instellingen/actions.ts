@@ -15,14 +15,19 @@ const schema = z.object({
   primaryColor: z
     .string()
     .trim()
-    .regex(/^#[0-9a-fA-F]{6}$/, "Gebruik een hex-kleur zoals #1a73e8"),
-  emailSignature: z.string().trim().max(1000, "Maximaal 1000 tekens").optional().or(z.literal("")),
-  quoteFollowUp: z.literal("on").optional(),
-  googleReviewUrl: z
-    .url({ protocol: /^https$/, error: "Plak de volledige link, beginnend met https://" })
-    .max(500)
-    .optional()
-    .or(z.literal("")),
+    .regex(/^#[0-9a-fA-F]{6}$/, "Gebruik een hex-kleur zoals #1f9d55"),
+  kvkNumber: z
+    .string()
+    .transform((v) => v.replace(/\s/g, ""))
+    .refine((v) => v === "" || /^\d{8}$/.test(v), "Een KvK-nummer heeft 8 cijfers"),
+  vatNumber: z
+    .string()
+    .transform((v) => v.replace(/[\s.]/g, "").toUpperCase())
+    .refine((v) => v === "" || /^[A-Z]{2}[0-9A-Z]{8,12}$/.test(v), "Bijv. NL123456789B01"),
+  iban: z
+    .string()
+    .transform((v) => v.replace(/\s/g, "").toUpperCase())
+    .refine((v) => v === "" || /^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(v), "Bijv. NL91 ABNA 0417 1643 00"),
   basePostcode: z.string().trim().max(10).optional().or(z.literal("")),
   baseHouseNumber: z.string().trim().max(10).optional().or(z.literal("")),
 });
@@ -86,10 +91,10 @@ export async function updateCompany(
     email: d.email,
     phone: d.phone || null,
     website: d.website || null,
-    emailSignature: d.emailSignature || null,
-    quoteFollowUp: d.quoteFollowUp === "on",
-    googleReviewUrl: d.googleReviewUrl || null,
     primaryColor: d.primaryColor,
+    kvkNumber: d.kvkNumber || null,
+    vatNumber: d.vatNumber || null,
+    iban: d.iban || null,
   });
 
   revalidatePath("/dashboard/instellingen");

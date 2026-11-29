@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Widget } from "@/app/widget/[companyId]/widget";
-import { marktBedrijfIds } from "@/lib/markt";
+import { MARKT_SCAN_COMPANY_ID } from "@/lib/markt";
 
 // Marketplace-flow: foto's, inboedel, adressen, opties, kies je verhuizer, boeken. Nog niet openbaar.
 export const metadata: Metadata = {
@@ -9,9 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function VerhuizenPage() {
-  // De scan loopt via de eerste verhuizer; de prijzen worden daarna voor iedereen berekend.
+  // De scan loopt via moverAI zelf; de prijzen worden daarna per verhuizer berekend.
   const company = {
-    id: marktBedrijfIds()[0],
+    id: MARKT_SCAN_COMPANY_ID,
     name: "moverAI",
     logoUrl: null,
     primaryColor: "#1f9d55",

@@ -22,6 +22,20 @@ import { ThemeToggle } from "@/components/theme";
 import { FeedbackButton } from "@/app/_components/FeedbackButton";
 import { WhatsAppButton } from "@/app/_components/whatsapp-button";
 
+const GROEN_THEMA = `
+:root {
+  --primary: #1f9d55; --ring: #1f9d55;
+  --sidebar-primary: #1f9d55; --sidebar-ring: #1f9d55;
+  --sidebar-accent: #ecf8f1; --sidebar-accent-foreground: #17803f;
+  --brand-50: #ecf8f1; --brand-100: #d3efdf;
+  --brand-600: #1f9d55; --brand-700: #17803f;
+}
+.dark {
+  --primary: #5cc98a; --primary-foreground: #0b1f14; --ring: #5cc98a;
+  --sidebar-primary: #5cc98a; --sidebar-primary-foreground: #0b1f14;
+  --sidebar-accent: #12301f; --sidebar-accent-foreground: #7fd9a4;
+}`;
+
 export default async function DashboardLayout({
   children,
 }: {
@@ -32,23 +46,22 @@ export default async function DashboardLayout({
   const plan = planFor(company);
   const trial = trialState(company);
   const usage = scanUsage(company, used);
+  // Marketplace: geen abonnement of proef, dus geen planmeldingen (alleen een mislukte betaling, softwareversie).
   const notice =
     company.subscriptionStatus === "past_due"
       ? "Je laatste betaling is mislukt. Werk je betaalmethode bij om moverAI te blijven gebruiken."
-      : planNotice(plan, usage, trial);
+      : null;
+  void [plan, planNotice]; // planmeldingen: softwareversie
   // Rood bij een mislukte betaling of als de scans op zijn; anders oranje.
   const urgent =
     company.subscriptionStatus === "past_due" || (usage.over && trial.kind !== "expired");
 
   return (
     <TooltipProvider>
+      {/* Marketplace-groen (zoals de homepage) voor het hele dashboard, ook pop-ups en het mobiele menu. */}
+      <style>{GROEN_THEMA}</style>
       <SidebarProvider>
-        <AppSidebar
-          admin={admin}
-          planLabel={plan.label}
-          trialDaysLeft={trial.kind === "trial" ? trial.daysLeft : null}
-          trialExpired={trial.kind === "expired"}
-        />
+        <AppSidebar admin={admin} inMarkt={company.markt} />
         <SidebarInset className="bg-muted/40">
           <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b bg-background px-4">
             <SidebarTrigger className="-ml-1" />
@@ -93,6 +106,11 @@ export default async function DashboardLayout({
                     Vraag je beheerder om te upgraden.
                   </span>
                 )}
+              </div>
+            )}
+            {!company.markt && (
+              <div className="mb-6 rounded-lg border border-brand-100 bg-brand-50 px-4 py-3 text-sm text-brand-700">
+                Je aanmelding wordt bekeken. We nemen contact met je op. Vul alvast je tarieven en bedrijfsgegevens in.
               </div>
             )}
             {children}

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sendDueFollowUps, sendDueReviewRequests } from "@/lib/lead-mails";
 import { deleteExpiredPhotos } from "@/lib/photo-retention";
+import { sendDueCommissionInvoices } from "@/lib/commission-invoices";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -19,6 +20,7 @@ export async function GET(request: Request) {
 
   const followUps = await sendDueFollowUps();
   const reviews = await sendDueReviewRequests();
+  const commissionInvoices = await sendDueCommissionInvoices();
   const photos = await deleteExpiredPhotos({ dryRun: process.env.PHOTO_RETENTION !== "on" });
-  return NextResponse.json({ followUps, reviews, photos });
+  return NextResponse.json({ followUps, reviews, commissionInvoices, photos });
 }

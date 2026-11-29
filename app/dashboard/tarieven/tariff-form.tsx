@@ -1,10 +1,7 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
-import Link from "next/link";
+import { useActionState, useState } from "react";
 import { updateTariffs, type TariffFormState } from "./actions";
-import { TariffImport } from "./tariff-import";
-import type { ExtractedTariffs } from "@/lib/gemini";
 import type { Company } from "@/lib/db";
 import { CLEARANCE_TARIFF_DEFAULTS } from "@/lib/db/schema";
 import type { ServiceType } from "@/lib/companies";
@@ -29,10 +26,10 @@ function PriceLevel({ initial, voorbeelden }: { initial: number; voorbeelden: Vo
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          Zet de schuif en al je prijzen gaan in één keer mee. Dit geldt voor je website, je linkjes en de marketplace.
+          We hebben de gemiddelde verhuisprijzen in Nederland al voor je ingevuld. Wil je goedkoper of duurder zijn? Zet de schuif en al je prijzen gaan in één keer mee.
         </p>
         <p className="text-3xl font-bold">
-          {pct === 0 ? "Je eigen tarieven" : pct < 0 ? `${-pct}% goedkoper` : `${pct}% duurder`}
+          {pct === 0 ? "Gemiddelde prijs in Nederland" : pct < 0 ? `${-pct}% goedkoper` : `${pct}% duurder`}
         </p>
         <input
           type="range"
@@ -54,10 +51,10 @@ function PriceLevel({ initial, voorbeelden }: { initial: number; voorbeelden: Vo
             {voorbeelden.map((v) => (
               <div key={v.title} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
                 <span>
-                  <span className="font-semibold">{v.title}</span>
-                  <span className="text-muted-foreground">
-                    {" "}
-                    · {v.areaM2} m² · {String(v.m3).replace(".", ",")} m³
+                  <span className="block text-base font-semibold">{v.title}</span>
+                  <span className="mt-0.5 block text-sm text-foreground/80">
+                    {v.areaM2} m<sup className="relative -top-[0.1em] text-[0.8em] font-semibold">2</sup> woning ·{" "}
+                    {String(v.m3).replace(".", ",")} m<sup className="relative -top-[0.1em] text-[0.8em] font-semibold">3</sup> inboedel
                   </span>
                 </span>
                 <span className="font-bold tabular-nums">
@@ -550,23 +547,42 @@ export function TariffForm({
   const e = state.errors ?? {};
   const combi = serviceType === "beide";
   const [mode, setMode] = useState<PricingMode>(company.pricingMode === "m3" ? "m3" : "uur");
-  const formRef = useRef<HTMLFormElement>(null);
-
-  /** Zet waarden uit een factuur in het (ongecontroleerde) formulier. */
-  function applyImport(t: ExtractedTariffs | null, values: Record<string, string>) {
-    if (t?.pricingMode) setMode(t.pricingMode);
-    for (const [name, value] of Object.entries(values)) {
-      const el = formRef.current?.elements.namedItem(name);
-      if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) el.value = value;
-      else if (el instanceof RadioNodeList) el.value = value;
-    }
-  }
+  const [opzet, setOpzet] = useState<"voor" | "zelf">("voor");
 
   return (
-    <form ref={formRef} action={formAction} className="space-y-4">
-      <PriceLevel initial={Number(company.priceFactor) || 1} voorbeelden={voorbeelden} />
-      <TariffImport apply={applyImport} />
-      <div className="space-y-4">
+    <form action={formAction} className="space-y-4">
+      <div
+        role="radiogroup"
+        aria-label="Hoe wil je je prijzen instellen?"
+        className="grid grid-cols-2 gap-1 rounded-full border border-border bg-background p-1 text-sm font-medium shadow-sm sm:inline-grid"
+      >
+        {(
+          [
+            { key: "voor", label: "Voor ingevuld" },
+            { key: "zelf", label: "Zelf instellen" },
+          ] as const
+        ).map((o) => (
+          <button
+            key={o.key}
+            type="button"
+            role="radio"
+            aria-checked={opzet === o.key}
+            onClick={() => setOpzet(o.key)}
+            className={cn(
+              "rounded-full px-5 py-2 transition",
+              opzet === o.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Verborgen i.p.v. weggelaten: alle velden gaan mee bij opslaan. */}
+      <div className={cn(opzet !== "voor" && "hidden")}>
+        <PriceLevel initial={Number(company.priceFactor) || 1} voorbeelden={voorbeelden} />
+      </div>
+      <div className={cn("space-y-4", opzet !== "zelf" && "hidden")}>
         {combi ? (
           <div className="space-y-4">
             <BaseTariffs company={company} errors={e} withMoveExtras mode={mode} setMode={setMode} />
@@ -585,9 +601,6 @@ export function TariffForm({
       <div className="sticky bottom-0 -mx-4 flex items-center gap-4 border-t bg-background/95 px-4 py-3 backdrop-blur md:-mx-8 md:px-8">
         <Button type="submit" disabled={pending}>
           {pending ? "Opslaan…" : "Tarieven opslaan"}
-        </Button>
-        <Button variant="outline" asChild>
-          <Link href="/dashboard/preview">Test je tarieven</Link>
         </Button>
         {state.status === "success" && (
           <span className="text-sm font-medium text-emerald-600">{state.message}</span>

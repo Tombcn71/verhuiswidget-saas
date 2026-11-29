@@ -2,7 +2,7 @@
 
 import { Check, ExternalLink, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CopyBlock } from "@/app/dashboard/embed/copy-block";
+import { CopyBlock } from "@/app/_components/copy-block";
 import type { WhatsappVariant } from "@/lib/prospects";
 import { whatsappAction } from "../../actions";
 

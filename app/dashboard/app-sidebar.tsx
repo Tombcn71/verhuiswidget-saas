@@ -5,12 +5,8 @@ import { usePathname } from "next/navigation";
 import {
   Building2,
   Calculator,
-  CreditCard,
-  Globe,
   Inbox,
   LayoutDashboard,
-  Link2,
-  ScanLine,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -28,7 +24,6 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { Badge } from "@/components/ui/badge";
 import { Logo, LogoMark } from "@/app/_components/logo";
 
 type Item = { href: string; label: string; icon: LucideIcon; adminOnly?: boolean };
@@ -39,8 +34,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
     label: "Werk",
     items: [
       { href: "/dashboard", label: "Overzicht", icon: LayoutDashboard },
-      { href: "/dashboard/leads", label: "Leads", icon: Inbox },
-      { href: "/dashboard/scan", label: "Scannen", icon: ScanLine },
+      { href: "/dashboard/leads", label: "Boekingen", icon: Inbox },
     ],
   },
   {
@@ -48,31 +42,23 @@ const GROUPS: { label: string; items: Item[] }[] = [
     items: [
       { href: "/dashboard/tarieven", label: "Tarieven", icon: Calculator, adminOnly: true },
       { href: "/dashboard/instellingen", label: "Bedrijf", icon: Building2, adminOnly: true },
-      { href: "/dashboard/embed", label: "Jouw linkje", icon: Link2 },
-      { href: "/dashboard/website", label: "Website", icon: Globe },
     ],
   },
   {
     label: "Account",
     items: [
       { href: "/dashboard/team", label: "Team", icon: Users },
-      { href: "/dashboard/abonnement", label: "Abonnement", icon: CreditCard, adminOnly: true },
     ],
   },
 ];
 
 export function AppSidebar({
   admin,
-  planLabel,
-  trialDaysLeft,
-  trialExpired,
+  inMarkt,
 }: {
   admin: boolean;
-  planLabel: string;
-  /** Resterende proefdagen, of null als er betaald wordt of de proef voorbij is. */
-  trialDaysLeft: number | null;
-  /** Proef voorbij en (nog) niet betaald. */
-  trialExpired: boolean;
+  /** Goedgekeurd door moverAI en zichtbaar in de prijsvergelijking. */
+  inMarkt: boolean;
 }) {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
@@ -126,14 +112,9 @@ export function AppSidebar({
 
       <SidebarFooter className="group-data-[collapsible=icon]:hidden">
         <div className="flex items-center gap-2 rounded-md border bg-background px-3 py-2 text-xs">
-          <Badge variant="secondary">{planLabel}</Badge>
-          <span className="text-muted-foreground">
-            {trialExpired
-              ? "Proef verlopen"
-              : trialDaysLeft !== null
-                ? `Proef: nog ${trialDaysLeft} ${trialDaysLeft === 1 ? "dag" : "dagen"}`
-                : "Actief"}
-          </span>
+          {/* Marketplace: geen plan of proef, alleen of je in de vergelijking staat. */}
+          <span className={`size-2 rounded-full ${inMarkt ? "bg-brand-600" : "bg-amber-500"}`} />
+          <span className="text-muted-foreground">{inMarkt ? "In de vergelijking" : "Wacht op goedkeuring"}</span>
         </div>
       </SidebarFooter>
       <SidebarRail />

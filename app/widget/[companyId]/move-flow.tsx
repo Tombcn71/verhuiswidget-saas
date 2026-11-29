@@ -357,13 +357,12 @@ export function MoveFlow({
     { key: string; id: string; name: string; logoUrl: string | null; totalCents: number }[] | null
   >(null);
   const [gekozen, setGekozen] = useState<string | null>(null);
-  // Marketplace, laatste stap: eerst de prijzen (lijst → detail), dan pas gegevens en betalen.
-  const [fase, setFase] = useState<"lijst" | "detail" | "contact" | "betalen">("lijst");
-  // Gesimuleerde iDEAL-betaling van de aanbetaling (nog geen echte Stripe).
-  const [bank, setBank] = useState<string | null>(null);
+  // Marketplace, laatste stap: eerst de prijzen (lijst → detail), dan pas gegevens. Niets vooraf betalen.
+  const [fase, setFase] = useState<"lijst" | "detail" | "contact">("lijst");
   const marktKeuze = markt && step === LAST_INPUT_STEP;
-  // Lokaal testen zonder kosten: de AI-analyse wordt nagebootst (nooit op de live site).
-  const testAnalyse = markt && process.env.NODE_ENV === "development";
+  // Lokaal testen zonder kosten: AI-analyse nabootsen. Alleen met NEXT_PUBLIC_TEST_ANALYSE=on, nooit live.
+  const testAnalyse =
+    markt && process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_TEST_ANALYSE === "on";
   // Demo: "boeken" zonder echte lead; toont wat er in het echt gebeurt.
   const [demoBooked, setDemoBooked] = useState(false);
 
@@ -562,7 +561,6 @@ export function MoveFlow({
     if (marktKeuze && fase === "detail") return !!gekozen;
     if (marktKeuze && fase === "contact")
       return name.trim().length > 1 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) && isValidPhone(phone);
-    if (marktKeuze && fase === "betalen") return !!bank;
     if (step === LAST_INPUT_STEP)
       return (
         (!markt || !!gekozen) &&
@@ -571,7 +569,7 @@ export function MoveFlow({
         isValidPhone(phone)
       );
     return true;
-  }, [step, name, email, phone, photos.length, isClearance, from.resolved, to.resolved, distanceKm, markt, gekozen, marktKeuze, fase, bank, testAnalyse]);
+  }, [step, name, email, phone, photos.length, isClearance, from.resolved, to.resolved, distanceKm, markt, gekozen, marktKeuze, fase, testAnalyse]);
 
   const flatInventory = useMemo<InventoryItem[]>(
     () =>
@@ -769,7 +767,7 @@ export function MoveFlow({
           }
         : {
             companyId: (markt && verhuizers?.find((v) => v.key === gekozen)?.id) || company.id,
-            source,
+            source: markt ? "markt" : source,
             moveType,
             customer: { name, email, phone },
             ...(demo
@@ -1341,7 +1339,7 @@ export function MoveFlow({
       </span>
     );
 
-  // Marketplace: korte bevestiging na het (gesimuleerd) betalen, in plaats van het hele offerteoverzicht.
+  // Marketplace: korte bevestiging na het boeken, in plaats van het hele offerteoverzicht.
   const marktBevestiging = gekozenVerhuizer && (
     <div className="py-6 text-center">
       <span className={`mx-auto flex size-16 items-center justify-center rounded-full text-white ${ACCENT_BG}`}>
@@ -1355,11 +1353,21 @@ export function MoveFlow({
         {moveDate ? new Date(moveDate).toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" }) : "Datum in overleg"}
       </p>
       <p className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-sm">
-        Aanbetaling van <strong>{fmt(Math.round(gekozenVerhuizer.totalCents / 10))}</strong> ontvangen
+        Totaal <strong>{fmt(gekozenVerhuizer.totalCents)}</strong>, te betalen op de verhuisdag
       </p>
       <p className="mx-auto mt-4 max-w-xs text-sm text-slate-600">
-        De bevestiging staat in je mail. {gekozenVerhuizer.name} neemt contact met je op. Na de verhuizing krijg je de factuur en betaal je de rest met een Tikkie.
+        De bevestiging staat in je mail. {gekozenVerhuizer.name} neemt contact met je op.
       </p>
+      {result?.acceptUrl && (
+        <a
+          href={result.acceptUrl}
+          target="_blank"
+          rel="noopener"
+          className={`mt-6 inline-block rounded-full px-6 py-3 font-semibold text-white ${ACCENT_BG}`}
+        >
+          Bekijk je boeking
+        </a>
+      )}
     </div>
   );
 
@@ -1374,6 +1382,8 @@ export function MoveFlow({
             <p className="mt-4 flex items-center justify-center gap-2 text-sm text-slate-600">
               <Loader2 className="h-4 w-4 animate-spin" /> Prijzen berekenen…
             </p>
+          ) : verhuizers.length === 0 ? (
+            <p className="mt-4 text-center text-sm text-slate-600">Er zijn nog geen verhuizers beschikbaar. Probeer het later nog eens.</p>
           ) : (
             <div className="mt-4 space-y-3">
               {verhuizers.map((v) => (
@@ -1419,7 +1429,7 @@ export function MoveFlow({
             ))}
           </dl>
           <p className="mt-4 text-center text-sm text-slate-600">
-            Nu 10% aanbetaling met iDEAL. De rest betaal je na de verhuizing met een Tikkie.
+            Je betaalt niets vooraf. Je betaalt op de verhuisdag, als alles klaar is.
           </p>
           <button type="button" onClick={() => setFase("lijst")} className="mt-4 w-full text-center text-sm text-slate-600 underline">
             Andere verhuizer kiezen
@@ -1449,34 +1459,8 @@ export function MoveFlow({
             </label>
           </div>
           <p className="mt-4 text-sm text-slate-600">
-            Je betaalt nu een aanbetaling van <strong>{fmt(Math.round(gekozenVerhuizer.totalCents / 10))}</strong> (10%). Na de verhuizing krijg je de factuur van {gekozenVerhuizer.name} en betaal je de rest makkelijk met een Tikkie. Een kopie van je boeking komt in je mail.
+            Je betaalt nu niets. Je betaalt {gekozenVerhuizer.name} op de verhuisdag, als alles klaar is. Je boeking en factuur komen in je mail.
           </p>
-        </div>
-      )}
-      {marktKeuze && fase === "betalen" && gekozenVerhuizer && (
-        <div>
-          <div className="rounded-2xl border border-slate-200 p-5">
-            <div className="flex items-center justify-between">
-              <span className="rounded-md bg-[#cc0066] px-2 py-1 text-xs font-bold text-white">iDEAL</span>
-              <span className="text-xs text-slate-500">Beveiligde betaling</span>
-            </div>
-            <p className="mt-4 text-sm text-slate-600">Aanbetaling aan moverAI</p>
-            <p className="text-3xl font-bold">{fmt(Math.round(gekozenVerhuizer.totalCents / 10))}</p>
-            <p className="mt-5 text-sm font-medium">Kies je bank</p>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {["ING", "Rabobank", "ABN AMRO", "SNS", "ASN Bank", "bunq"].map((b) => (
-                <button
-                  key={b}
-                  type="button"
-                  onClick={() => setBank(b)}
-                  className={`rounded-xl border-2 px-3 py-2.5 text-sm font-semibold ${bank === b ? "border-(--accent) bg-slate-50" : "border-slate-200"}`}
-                >
-                  {b}
-                </button>
-              ))}
-            </div>
-          </div>
-          <p className="mt-3 text-center text-xs text-slate-500">Testomgeving: er wordt nog niets afgeschreven.</p>
         </div>
       )}
       {!markt && (
@@ -2272,9 +2256,7 @@ export function MoveFlow({
         : marktKeuze && fase === "detail"
           ? "Boeken"
           : marktKeuze && fase === "contact"
-            ? "Naar betalen"
-            : marktKeuze && gekozenVerhuizer
-            ? `Betaal ${fmt(Math.round(gekozenVerhuizer.totalCents / 10))}`
+            ? "Bevestig boeking"
             : step === LAST_INPUT_STEP
           ? onspot
             ? "Offerte maken"
@@ -2283,7 +2265,7 @@ export function MoveFlow({
 
   // Terug: in de marketplace-keuze eerst een fase terug (gegevens → detail → lijst).
   const terug = () => {
-    const vorige = { detail: "lijst", contact: "detail", betalen: "contact" } as const;
+    const vorige = { detail: "lijst", contact: "detail" } as const;
     if (marktKeuze && fase !== "lijst") return setFase(vorige[fase]);
     setStep((s) => Math.max(0, s - 1));
   };
@@ -2291,7 +2273,6 @@ export function MoveFlow({
   const onNext = () => {
     if (step === 0) return void analyzeAndContinue();
     if (marktKeuze && fase === "detail") return setFase("contact");
-    if (marktKeuze && fase === "contact") return setFase("betalen");
     if (step === LAST_INPUT_STEP) return void submit();
     setStep((s) => s + 1);
   };

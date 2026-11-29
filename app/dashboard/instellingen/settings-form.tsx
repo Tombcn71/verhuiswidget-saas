@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { MapPin } from "lucide-react";
+import Link from "next/link";
+import { FileText, MapPin } from "lucide-react";
 import { updateCompany, type SettingsFormState } from "./actions";
 import type { Company } from "@/lib/db";
 import { Button } from "@/components/ui/button";
@@ -14,14 +15,6 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 
 const initialState: SettingsFormState = { status: "idle" };
 
@@ -53,7 +46,6 @@ function Field({
 export function SettingsForm({ company }: { company: Company }) {
   const [state, formAction, pending] = useActionState(updateCompany, initialState);
   const e = state.errors ?? {};
-  const [serviceType, setServiceType] = useState(company.serviceType);
   const [color, setColor] = useState(company.primaryColor);
 
   return (
@@ -62,36 +54,19 @@ export function SettingsForm({ company }: { company: Company }) {
         <CardHeader>
           <CardTitle>Bedrijfsgegevens</CardTitle>
           <CardDescription>
-            Deze gegevens verschijnen in de widget en in de offerte-e-mails.
+            Deze gegevens ziet de klant bij je prijs en in de bevestigingsmail.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-5 sm:grid-cols-2">
           <Field label="Bedrijfsnaam" name="name" defaultValue={company.name} error={e.name} />
-          <div className="grid gap-1.5">
-            <Label htmlFor="serviceType">Welke dienst bied je aan?</Label>
-            <Select name="serviceType" value={serviceType} onValueChange={setServiceType}>
-              <SelectTrigger id="serviceType" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="verhuizen">Alleen verhuizen</SelectItem>
-                <SelectItem value="ontruimen">Alleen ontruimen</SelectItem>
-                <SelectItem value="beide">Verhuizen én ontruimen</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              Bij &ldquo;beide&rdquo; kiest je klant in de widget zelf, en stel je bij Tarieven
-              aparte prijzen per dienst in.
-            </p>
-            {e.serviceType ? <p className="text-xs text-destructive">{e.serviceType}</p> : null}
-          </div>
+          <input type="hidden" name="serviceType" value="verhuizen" />
           <Field
             label="Contact-e-mail"
             name="email"
             type="email"
             defaultValue={company.email}
             error={e.email}
-            hint="Hierheen worden nieuwe aanvragen gestuurd."
+            hint="Hierheen sturen we nieuwe boekingen."
           />
           <Field label="Telefoonnummer" name="phone" defaultValue={company.phone ?? ""} error={e.phone} />
           <Field
@@ -106,8 +81,29 @@ export function SettingsForm({ company }: { company: Company }) {
 
       <Card>
         <CardHeader>
+          <CardTitle>Factuurgegevens</CardTitle>
+          <CardDescription>
+            Komt op je factuur. Je klant kan het restbedrag overmaken of betalen met een Tikkie.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="KvK-nummer" name="kvkNumber" defaultValue={company.kvkNumber ?? ""} error={e.kvkNumber} />
+            <Field label="Btw-nummer" name="vatNumber" defaultValue={company.vatNumber ?? ""} error={e.vatNumber} hint="Bijv. NL123456789B01" />
+            <Field label="IBAN" name="iban" defaultValue={company.iban ?? ""} error={e.iban} hint="Bijv. NL91 ABNA 0417 1643 00" />
+          </div>
+          <Button asChild variant="outline">
+            <Link href="/dashboard/instellingen/factuur">
+              <FileText /> Bekijk factuur
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Huisstijl</CardTitle>
-          <CardDescription>Je klanten zien je bedrijfsnaam in deze kleur, in de widget en in de e-mails.</CardDescription>
+          <CardDescription>Je bedrijfsnaam en factuur krijgen deze kleur.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-5 sm:grid-cols-2">
           <div className="grid content-start gap-1.5">
@@ -116,7 +112,7 @@ export function SettingsForm({ company }: { company: Company }) {
               <input
                 type="color"
                 aria-label="Kleur kiezen"
-                value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : "#1a73e8"}
+                value={/^#[0-9a-fA-F]{6}$/.test(color) ? color : "#1f9d55"}
                 onChange={(ev) => setColor(ev.target.value)}
                 className="size-9 shrink-0 cursor-pointer rounded-md border bg-transparent p-0.5"
               />
@@ -132,62 +128,6 @@ export function SettingsForm({ company }: { company: Company }) {
             <p className="text-xs text-muted-foreground">Kies een kleur of vul een hex-code in.</p>
             {e.primaryColor ? <p className="text-xs text-destructive">{e.primaryColor}</p> : null}
           </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>E-mailhandtekening</CardTitle>
-          <CardDescription>
-            Komt onderaan de offerte-mail aan je klant. Leeg laten = &ldquo;Met vriendelijke
-            groet, {company.name}&rdquo;.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-1.5">
-          <Textarea
-            name="emailSignature"
-            defaultValue={company.emailSignature ?? ""}
-            rows={5}
-            maxLength={1000}
-            aria-invalid={!!e.emailSignature}
-            placeholder={`Met vriendelijke groet,\n\nJan de Vries\n${company.name}\n06 12345678 · www.jouwbedrijf.nl`}
-          />
-          {e.emailSignature ? <p className="text-xs text-destructive">{e.emailSignature}</p> : null}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Automatische opvolging</CardTitle>
-          <CardDescription>
-            Mails die moverAI namens jou aan je klanten stuurt, met jouw logo en handtekening.
-            Elke mail hooguit één keer per klant.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <label className="flex items-start gap-3 text-sm">
-            <input
-              type="checkbox"
-              name="quoteFollowUp"
-              defaultChecked={company.quoteFollowUp}
-              className="mt-0.5 size-4"
-            />
-            <span>
-              <span className="font-medium">Offertes opvolgen</span>
-              <span className="block text-muted-foreground">
-                Heeft een klant na 2 dagen nog niet geboekt, dan krijgt die een vriendelijke
-                herinnering met de boekknop.
-              </span>
-            </span>
-          </label>
-          <Field
-            label="Link naar je reviews"
-            name="googleReviewUrl"
-            type="url"
-            defaultValue={company.googleReviewUrl ?? ""}
-            error={e.googleReviewUrl}
-            hint="Bijv. je Google-reviewlink (Google Bedrijfsprofiel → Vraag om reviews). De dag na de verhuisdatum vragen we geboekte klanten om een review. Leeg laten = uit."
-          />
         </CardContent>
       </Card>
 

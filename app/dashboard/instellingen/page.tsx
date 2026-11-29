@@ -12,7 +12,7 @@ export default async function SettingsPage() {
     <>
       <PageHeader
         title="Bedrijf"
-        description="Je bedrijfsgegevens en huisstijl. Prijzen stel je in bij Tarieven."
+        description="Deze gegevens komen op je factuur. Prijzen stel je in bij Tarieven."
       />
       <SettingsForm company={company} />
     </>

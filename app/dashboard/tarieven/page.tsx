@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requireAdminCompany } from "@/lib/current-company";
-import { normalizeServiceType } from "@/lib/companies";
 import { PageHeader } from "../page-header";
 import { TariffForm } from "./tariff-form";
 import { calculatePrice } from "@/lib/pricing";
@@ -11,7 +9,6 @@ export const metadata: Metadata = { title: "Tarieven" };
 
 export default async function TariffPage() {
   const company = await requireAdminCompany();
-  const serviceType = normalizeServiceType(company.serviceType);
 
   // Voorbeelden onder de schuif: wat een klant betaalt voor een gewone woning, bij 15 km
   // en zonder extra opties. Berekend op 100%; de schuif rekent het in de browser mee.
@@ -35,22 +32,12 @@ export default async function TariffPage() {
         title="Tarieven"
         description={
           <>
-            Alle bedragen zijn exclusief btw. De widget rekent hiermee de offerteprijs uit;
-            wijzigingen gelden direct voor nieuwe aanvragen.
-            {serviceType === "beide" && (
-              <>
-                {" "}
-                Je biedt verhuizen én ontruimen aan; dat wijzig je bij{" "}
-                <Link href="/dashboard/instellingen" className="text-primary underline">
-                  Bedrijf
-                </Link>
-                .
-              </>
-            )}
+            Alle bedragen zijn exclusief btw. Hiermee rekenen we jouw prijs uit in de vergelijking;
+            wijzigingen gelden direct.
           </>
         }
       />
-      <TariffForm company={company} serviceType={serviceType} voorbeelden={voorbeelden} />
+      <TariffForm company={company} serviceType="verhuizen" voorbeelden={voorbeelden} />
     </>
   );
 }

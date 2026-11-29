@@ -1,10 +1,8 @@
 import { z } from "zod";
-import { getCompanyById, ensureDemoCompany } from "@/lib/companies";
 import { calculatePrice, isRushDate } from "@/lib/pricing";
 import { approachKm } from "@/lib/route";
 import { futureDate, geoPoint, jsonResponse as json } from "@/lib/widget-request";
-import { isDemoCompany } from "@/lib/demo";
-import { marktBedrijfIds } from "@/lib/markt";
+import { marktBedrijven } from "@/lib/markt";
 
 export const runtime = "nodejs";
 
@@ -51,9 +49,7 @@ export async function POST(request: Request) {
   }
 
   const results = await Promise.all(
-    marktBedrijfIds().map(async (id) => {
-      const company = isDemoCompany(id) ? await ensureDemoCompany() : await getCompanyById(id);
-      if (!company) return null;
+    (await marktBedrijven()).map(async (company) => {
       const approach = await approachKm(company, parsed.move.fromPoint, parsed.move.toPoint);
       const price = calculatePrice(company, {
         inventory: parsed.inventory.map((it) => ({ ...it, category: it.category ?? "overig" })),
@@ -70,24 +66,6 @@ export async function POST(request: Request) {
     }),
   );
 
-  const echte = results.filter((r): r is NonNullable<typeof r> => r !== null);
-  // Nog geen echte verhuizers ingesteld (lokaal testen): een paar demo-verhuizers erbij,
-  // met iets andere prijzen, zodat de keuzelijst eruitziet zoals straks. Ze boeken via het demobedrijf.
-  const demoLijst =
-    !process.env.MARKT_BEDRIJVEN && echte[0]
-      ? [
-          { naam: "Demo Verhuizer Noord", factor: 0.92 },
-          { naam: "Demo Verhuizer West", factor: 1.07 },
-          { naam: "Demo Verhuizer Zuid", factor: 1.15 },
-        ].map((d) => ({
-          ...echte[0],
-          key: d.naam,
-          name: d.naam,
-          totalCents: Math.round((echte[0].totalCents * d.factor) / 100) * 100,
-        }))
-      : [];
-
-  const verhuizers = [...echte, ...demoLijst]
-    .sort((a, b) => a.totalCents - b.totalCents);
+  const verhuizers = results.sort((a, b) => a.totalCents - b.totalCents);
   return json({ verhuizers });
 }

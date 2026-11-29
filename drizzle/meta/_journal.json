@@ -267,6 +267,41 @@
       "when": 1795941044944,
       "tag": "0037_colossal_old_lace",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1795950347586,
+      "tag": "0038_busy_hawkeye",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1795950760401,
+      "tag": "0039_loving_bruce_banner",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795960210614,
+      "tag": "0040_typical_lethal_legion",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795971885439,
+      "tag": "0041_opposite_adam_warlock",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795972659009,
+      "tag": "0042_slim_whizzer",
+      "breakpoints": true
     }
   ]
 }

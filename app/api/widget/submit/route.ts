@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { notifyScanUsage, scanLimitReached } from "@/lib/scan-alerts";
-import { isAdminEmail } from "@/lib/admin";
+import { adminEmails, isAdminEmail } from "@/lib/admin";
+import { commissionCents } from "@/lib/markt";
 import { z } from "zod";
 import { isValidPhone } from "@/lib/phone";
 import { ensureDemoCompany, getCompanyById } from "@/lib/companies";
@@ -11,10 +12,11 @@ import { demoMeetingUrl, handleDemoCompleted } from "@/lib/prospect-mails";
 import { prospectForWebsiteDemo } from "@/lib/prospects";
 import { appUrl } from "@/lib/app-url";
 import { bookingUrl, createLead } from "@/lib/leads";
+import { assignInvoiceNumber } from "@/lib/invoices";
 import { analyzePhotos, type PhotoInput } from "@/lib/gemini";
 import { calculatePrice, isRushDate } from "@/lib/pricing";
 import { approachKm } from "@/lib/route";
-import { sendQuoteEmails } from "@/lib/email";
+import { sendMarketBookingEmails, sendQuoteEmails } from "@/lib/email";
 import {
   CORS,
   checkDemoRateLimit,
@@ -40,7 +42,7 @@ export function OPTIONS() {
 const payloadSchema = z.object({
   companyId: z.uuid(),
   // Alleen een label voor de verhuizer (niet geverifieerd): widget, link of zelf gescand.
-  source: z.enum(["onsite", "onlink", "onspot"]).default("onsite"),
+  source: z.enum(["onsite", "onlink", "onspot", "markt"]).default("onsite"),
   // Alleen in de demo: slug van de prospect (persoonlijke demolink in de verkoop-CRM).
   prospect: z.string().trim().max(60).optional(),
   // Alleen in de demo: gekozen voorbeeldwoning, voor de foto's in de verhuizersmail.
@@ -129,7 +131,9 @@ export async function POST(request: Request) {
   const preAnalyzed = parsed.inventory && parsed.inventory.length > 0;
   // Scans op: geen nieuwe analyse. Al geanalyseerd (via /analyze) mag nog door,
   // dan zijn de kosten al gemaakt en mist de verhuizer de lead niet.
-  if (!preAnalyzed && !demo && (await scanLimitReached(company))) {
+  // Marketplace-boekingen tellen niet mee voor het scanpakket van de widget.
+  const markt = parsed.source === "markt";
+  if (!preAnalyzed && !demo && !markt && (await scanLimitReached(company))) {
     return json({ error: "Deze verhuizer kan op dit moment geen directe prijs geven. Laat je gegevens achter, dan nemen ze contact met je op.", limitReached: true }, 403);
   }
 
@@ -340,9 +344,46 @@ export async function POST(request: Request) {
     subtotalCents: price.subtotalCents,
     vatCents: price.vatCents,
     totalCents: price.totalCents,
+    // Marketplace: de klant heeft geboekt (betaalt op de verhuisdag).
+    ...(markt ? { status: "akkoord", acceptedAt: new Date() } : {}),
   });
-  // Bij 80% en 100% van de scans: mail aan de verhuizer (en moverAI). Niet fataal.
-  await notifyScanUsage(company).catch(() => {});
+  if (markt) {
+    // Vast factuurnummer bij het boeken; de factuur verandert daarna niet meer.
+    const invoiceNumber = await assignInvoiceNumber(company.id, lead.id);
+    // Bevestiging aan klant + melding aan verhuizer; geen offerte-mails.
+    const mail = await sendMarketBookingEmails({
+      company,
+      customer: parsed.customer,
+      fromAddress: parsed.move.fromAddress || null,
+      toAddress: parsed.move.toAddress || null,
+      moveDate: parsed.move.moveDate || null,
+      totalCents: price.totalCents,
+      invoiceNumber,
+      bookingUrl: bookingUrl(lead),
+      leadUrl: `${appUrl()}/dashboard/leads/${lead.id}`,
+      admin: {
+        to: adminEmails(),
+        commissionCents: commissionCents(price.totalCents),
+        url: `${appUrl()}/admin/boekingen`,
+      },
+    });
+    return json({
+      ok: true,
+      inventory,
+      rooms,
+      totalVolumeM3: price.totalVolumeM3,
+      planning: price.planning,
+      breakdown: price.breakdown,
+      subtotalCents: price.subtotalCents,
+      vatCents: price.vatCents,
+      totalCents: price.totalCents,
+      emailSent: mail.sent,
+      acceptUrl: bookingUrl(lead),
+    });
+  } else {
+    // Bij 80% en 100% van de scans: mail aan de verhuizer (en moverAI). Niet fataal.
+    await notifyScanUsage(company).catch(() => {});
+  }
 
   // 4. Offerte-e-mails versturen (niet fataal). Proef verlopen zonder betaling:
   // alleen de klant krijgt z'n offerte; het bedrijf ziet de lead na activeren.

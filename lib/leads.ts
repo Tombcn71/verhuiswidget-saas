@@ -3,16 +3,17 @@ import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { appUrl } from "@/lib/app-url";
 import { db, leads, type Lead, type NewLead } from "@/lib/db";
 
-export type LeadSource = "onsite" | "onlink" | "onspot";
+export type LeadSource = "onsite" | "onlink" | "onspot" | "markt";
 
 export const LEAD_SOURCE_LABEL: Record<LeadSource, string> = {
   onsite: "Widget",
   onlink: "Link",
   onspot: "Zelf gescand",
+  markt: "moverAI",
 };
 
 export function normalizeLeadSource(value: unknown): LeadSource {
-  return value === "onlink" || value === "onspot" ? value : "onsite";
+  return value === "onlink" || value === "onspot" || value === "markt" ? value : "onsite";
 }
 
 export async function createLead(values: NewLead): Promise<Lead> {

@@ -1,4 +1,5 @@
 import { appUrl } from "@/lib/app-url";
+import { adminEmails } from "@/lib/admin";
 import { mailer, sender } from "@/lib/mailer";
 import type { Company, InventoryItem, PriceLine } from "@/lib/db/schema";
 import { formatEuroCents, formatDate } from "@/lib/format";
@@ -410,6 +411,154 @@ export async function sendBookingConfirmation(input: {
       ),
     });
     return { sent: true };
+  } catch {
+    return { sent: false };
+  }
+}
+
+/**
+ * Marketplace-boeking: bevestiging aan de klant (zonder bijlage, tegen de spam; de
+ * factuur staat achter de knop) en een melding aan de verhuizer.
+ */
+export async function sendMarketBookingEmails(input: {
+  company: Company;
+  customer: { name: string; email: string; phone?: string | null };
+  fromAddress?: string | null;
+  toAddress?: string | null;
+  moveDate?: string | null;
+  totalCents: number;
+  invoiceNumber: string | null;
+  bookingUrl: string | null;
+  leadUrl: string;
+  /** moverAI zelf: korte melding met de commissie. */
+  admin?: { to: string[]; commissionCents: number; url: string };
+}): Promise<{ sent: boolean }> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.QUOTE_FROM_EMAIL;
+  if (!apiKey || !from) return { sent: false };
+
+  const c = input.company;
+  const row = (label: string, value: string) =>
+    `<tr><td style="padding:3px 16px 3px 0;color:#64748b;vertical-align:top">${esc(label)}</td><td style="padding:3px 0">${value}</td></tr>`;
+  const details = [
+    row("Verhuizer", esc(c.name)),
+    row("Datum", input.moveDate ? formatDate(input.moveDate) : "In overleg"),
+    input.fromAddress ? row("Van", esc(input.fromAddress)) : "",
+    input.toAddress ? row("Naar", esc(input.toAddress)) : "",
+    row("Totaal", `<strong>${formatEuroCents(input.totalCents)}</strong> incl. btw, te betalen op de verhuisdag`),
+  ].join("");
+  const contact = c.phone ? `Vragen? Bel ${esc(c.phone)} of antwoord op deze mail.` : "Vragen? Antwoord gewoon op deze mail.";
+
+  const resend = mailer(apiKey);
+  try {
+    await Promise.all([
+      resend.emails.send({
+        from: `${c.name} <${from}>`,
+        to: input.customer.email,
+        replyTo: c.email,
+        subject: `Je verhuizing is geboekt bij ${c.name}`,
+        html: baseLayout(
+          c,
+          `<h1 style="font-size:20px">Je verhuizing is geboekt</h1>
+           <p style="font-size:14px">Beste ${esc(input.customer.name)},</p>
+           <p style="font-size:14px">Bedankt voor je boeking. Hieronder staat alles op een rij.</p>
+           <table style="font-size:14px;margin:16px 0;border-collapse:collapse">${details}</table>
+           <p style="font-size:14px">Je betaalt op de verhuisdag, als alles klaar is, bijvoorbeeld met een Tikkie.</p>
+           ${input.bookingUrl ? `<div style="margin:24px 0;text-align:center">${brandButton(c, input.bookingUrl, "Bekijk je boeking")}<p style="font-size:12px;color:#64748b;margin:10px 0 0">Daar staat ook je factuur${input.invoiceNumber ? ` (${esc(input.invoiceNumber)})` : ""} om te downloaden.</p></div>` : ""}
+           <p style="font-size:14px">${contact}</p>
+           ${signatureBlock(c)}`,
+        ),
+      }),
+      resend.emails.send({
+        from: sender("moverAI", "aanvragen") ?? `moverAI <${from}>`,
+        to: c.email,
+        replyTo: input.customer.email,
+        subject: `Nieuwe boeking: ${input.customer.name}, ${formatEuroCents(input.totalCents)}`,
+        html: baseLayout(
+          c,
+          `<h1 style="font-size:20px">Nieuwe boeking via moverAI</h1>
+           <table style="font-size:14px;margin:16px 0;border-collapse:collapse">
+             ${row("Klant", esc(input.customer.name))}
+             ${row("E-mail", esc(input.customer.email))}
+             ${input.customer.phone ? row("Telefoon", esc(input.customer.phone)) : ""}
+             ${details}
+           </table>
+           <p style="font-size:14px">Neem contact op met de klant om de afspraak door te nemen. De klant betaalt jou ${formatEuroCents(input.totalCents)} op de verhuisdag, als het klaar is.</p>
+           <div style="margin:20px 0">${brandButton(c, input.leadUrl, "Bekijk in je dashboard")}</div>`,
+        ),
+      }),
+      ...(input.admin?.to.length
+        ? [
+            resend.emails.send({
+              from: sender("moverAI", "aanvragen") ?? `moverAI <${from}>`,
+              to: input.admin.to,
+              subject: `Boeking: ${input.customer.name} bij ${c.name}, ${formatEuroCents(input.totalCents)}`,
+              html: `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:600px;margin:0 auto;color:#0f172a;padding:24px 4px;border-top:4px solid #1f9d55">
+                <h1 style="font-size:20px;margin:0 0 16px">Nieuwe boeking</h1>
+                <table style="font-size:14px;border-collapse:collapse">
+                  ${row("Klant", esc(input.customer.name))}
+                  ${details}
+                  ${row("Jouw commissie", `<strong>${formatEuroCents(input.admin.commissionCents)}</strong>`)}
+                </table>
+                <p style="margin:20px 0"><a href="${esc(input.admin.url)}" style="display:inline-block;background:#1f9d55;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px">Alle boekingen</a></p>
+              </div>`,
+            }),
+          ]
+        : []),
+    ]);
+    return { sent: true };
+  } catch {
+    return { sent: false };
+  }
+}
+
+/** Seintje aan moverAI: een nieuw bedrijf heeft zich aangemeld (goedkeuren in Admin → Verhuizers). */
+export async function sendNewCompanyNotice(company: Company): Promise<{ sent: boolean }> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.QUOTE_FROM_EMAIL;
+  const to = adminEmails();
+  if (!apiKey || !from || to.length === 0) return { sent: false };
+  const res = await mailer(apiKey).emails.send({
+    from: sender("moverAI", "aanvragen") ?? `moverAI <${from}>`,
+    to,
+    replyTo: company.email,
+    subject: `Nieuwe aanmelding: ${company.name}`,
+    html: `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:600px;margin:0 auto;color:#0f172a;padding:24px 4px;border-top:4px solid #1f9d55">
+      <h1 style="font-size:20px;margin:0 0 16px">Nieuwe aanmelding</h1>
+      <p style="font-size:14px"><strong>${esc(company.name)}</strong> · ${esc(company.email)}</p>
+      <p style="font-size:14px">Het bedrijf staat nog niet in de vergelijking. Keur het goed als het erin mag.</p>
+      <p style="margin:20px 0"><a href="${esc(appUrl())}/admin/verhuizers" style="display:inline-block;background:#1f9d55;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px">Bekijk in Admin</a></p>
+    </div>`,
+  });
+  return { sent: !res.error };
+}
+
+/** Commissiefactuur van moverAI aan de verhuizer: link naar de pdf, geen bijlage. */
+export async function sendCommissionInvoiceEmail(input: {
+  company: Company;
+  invoice: { number: string; customerName: string; moveDate: string | null; bookingTotalCents: number; amountCents: number };
+  url: string;
+}): Promise<{ sent: boolean }> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.QUOTE_FROM_EMAIL;
+  if (!apiKey || !from) return { sent: false };
+  const { company: c, invoice: f } = input;
+  try {
+    const res = await mailer(apiKey).emails.send({
+      from: sender("moverAI", "aanvragen") ?? `moverAI <${from}>`,
+      to: c.email,
+      replyTo: CONTACT_EMAIL,
+      subject: `Factuur ${f.number} van moverAI: ${formatEuroCents(f.amountCents)}`,
+      html: `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:600px;margin:0 auto;color:#0f172a;padding:24px 4px;border-top:4px solid #1f9d55">
+        <h1 style="font-size:20px;margin:0 0 16px">Factuur ${esc(f.number)}</h1>
+        <p style="font-size:14px">Beste ${esc(c.name)},</p>
+        <p style="font-size:14px">Hierbij de factuur voor de commissie op de verhuizing van ${esc(f.customerName)}${f.moveDate ? ` (${formatDate(f.moveDate)})` : ""}, geboekt via moverAI voor ${formatEuroCents(f.bookingTotalCents)}.</p>
+        <p style="font-size:14px">Te betalen: <strong>${formatEuroCents(f.amountCents)}</strong>. Btw verlegd.</p>
+        <p style="margin:20px 0"><a href="${esc(input.url)}" style="display:inline-block;background:#1f9d55;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px">Download factuur</a></p>
+        <p style="font-size:12px;color:#64748b">Vragen? Antwoord gewoon op deze mail.</p>
+      </div>`,
+    });
+    return { sent: !res.error };
   } catch {
     return { sent: false };
   }

@@ -35,10 +35,10 @@ export default async function SignInPage({ searchParams }: PageProps<"/inloggen/
 
   return (
     <div className="flex min-h-full flex-col items-center justify-center bg-muted px-6 py-16">
-      <Link href="/zakelijk" className="mb-8">
+      <Link href="/" className="mb-8">
         <Logo />
       </Link>
-      <SignIn path="/inloggen" signUpUrl="/pakketten" fallbackRedirectUrl={next} />
+      <SignIn path="/inloggen" signUpUrl="/registreren" fallbackRedirectUrl={next} />
     </div>
   );
 }

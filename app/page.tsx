@@ -148,11 +148,8 @@ export default async function HomePage() {
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-6 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} moverAI · De nieuwe manier van verhuizen</p>
           <nav className="flex flex-wrap gap-x-5 gap-y-2">
-            <Link href="/zakelijk" className="hover:text-foreground">
+            <Link href="/registreren" className="hover:text-foreground">
               Bedrijf aanmelden
-            </Link>
-            <Link href="/blog" className="hover:text-foreground">
-              Blog
             </Link>
           </nav>
         </div>

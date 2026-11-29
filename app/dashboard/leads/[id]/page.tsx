@@ -5,7 +5,7 @@ import { requireCompany } from "@/lib/current-company";
 import { LEAD_SOURCE_LABEL, getLeadForCompany, normalizeLeadSource } from "@/lib/leads";
 import { formatEuroCents, formatDate, formatDateTime } from "@/lib/format";
 import { isLeadLocked } from "@/lib/plans";
-import { ArrowLeft, Lock, PartyPopper } from "lucide-react";
+import { ArrowLeft, FileText, Lock, PartyPopper } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -21,7 +21,7 @@ import {
 import { PageHeader } from "../../page-header";
 import { setLeadStatus, saveLeadNotes } from "./actions";
 
-export const metadata: Metadata = { title: "Lead" };
+export const metadata: Metadata = { title: "Boeking" };
 
 const STATUSES = ["nieuw", "gecontacteerd", "akkoord", "gewonnen", "verloren"] as const;
 
@@ -38,7 +38,7 @@ export default async function LeadDetailPage({
       <Card className="mx-auto max-w-md text-center">
         <CardHeader>
           <Lock className="mx-auto size-8 text-muted-foreground" />
-          <CardTitle className="mt-2 text-xl">Nieuwe aanvraag</CardTitle>
+          <CardTitle className="mt-2 text-xl">Nieuwe boeking</CardTitle>
           <CardDescription>
             Binnengekomen op {formatDateTime(lead.createdAt)}. Je proefperiode is afgelopen;
             activeer een plan om de klantgegevens en offerte te bekijken.
@@ -92,14 +92,23 @@ export default async function LeadDetailPage({
 
   return (
     <>
-      <Button asChild variant="ghost" size="sm" className="-ml-2 mb-2 text-muted-foreground">
-        <Link href="/dashboard/leads">
-          <ArrowLeft /> Terug naar leads
-        </Link>
-      </Button>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <Button asChild variant="ghost" size="sm" className="-ml-2 text-muted-foreground">
+          <Link href="/dashboard/leads">
+            <ArrowLeft /> Terug naar boekingen
+          </Link>
+        </Button>
+        {lead.invoiceNumber && (
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/dashboard/facturen/${lead.id}`}>
+              <FileText /> Factuur {lead.invoiceNumber}
+            </Link>
+          </Button>
+        )}
+      </div>
       <PageHeader
         title={lead.customerName}
-        description={`${lead.moveType === "ontruiming" ? "Ontruiming" : "Verhuizing"} · aangevraagd op ${formatDateTime(lead.createdAt)}`}
+        description={`${lead.moveType === "ontruiming" ? "Ontruiming" : "Verhuizing"} · geboekt op ${formatDateTime(lead.createdAt)}`}
         action={
           <form action={setLeadStatus} className="flex flex-wrap items-center gap-1.5">
             <input type="hidden" name="leadId" value={lead.id} />

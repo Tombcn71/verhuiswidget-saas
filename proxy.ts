@@ -1,10 +1,31 @@
+import { NextResponse } from "next/server";
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
 // In Next.js 16 heet de "middleware" conventie nu "proxy". Clerk's `clerkMiddleware`
 // is runtime-onafhankelijk en werkt hier als default export.
 const isProtectedRoute = createRouteMatcher(["/dashboard(.*)", "/organisatie(.*)", "/admin(.*)"]);
 
+// Software voor verhuizers (widget-verkoopsite, demo's, blog) staat tijdelijk offline:
+// live doorsturen naar de marketplace-homepage. Lokaal blijft alles bereikbaar.
+// Alles staat nog in de code (en in de branch `software-versie`).
+const isSoftwarePage = createRouteMatcher([
+  "/zakelijk(.*)",
+  "/demo(.*)",
+  "/kies-plan(.*)",
+  "/pakketten(.*)",
+  "/presentatie(.*)",
+  "/reel(.*)",
+  "/rekenhulp(.*)",
+  "/onlink(.*)",
+  "/onsite(.*)",
+  "/onspot(.*)",
+  "/blog(.*)",
+]);
+
 export default clerkMiddleware(async (auth, req) => {
+  if (process.env.VERCEL_ENV === "production" && isSoftwarePage(req)) {
+    return NextResponse.redirect(new URL("/", req.url));
+  }
   if (isProtectedRoute(req)) {
     await auth.protect();
   }

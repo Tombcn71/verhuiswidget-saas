@@ -19,8 +19,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/app-icon/512", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Scannen", url: "/dashboard/scan" },
-      { name: "Aanvragen", url: "/dashboard/leads" },
+      { name: "Boekingen", url: "/dashboard/leads" },
     ],
   };
 }
