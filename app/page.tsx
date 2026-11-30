@@ -13,7 +13,7 @@ import { CardStack } from "./nieuw/card-stack";
 import { TextSlider } from "./nieuw/text-slider";
 import { RouteForm } from "./nieuw/route-form";
 
-// Homepage voor klanten (marketplace). De site voor verhuizers staat op /zakelijk.
+// Homepage voor klanten (marketplace). De pagina voor bedrijven staat op /bedrijven.
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
   title: { absolute: "moverAI: de nieuwe manier van verhuizen" },
@@ -60,7 +60,7 @@ export default async function HomePage() {
               </>
             ) : (
               <Link
-                href="/registreren"
+                href="/bedrijven"
                 className="rounded-xl bg-[#1f9d55] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#17803f]"
               >
                 Voor bedrijven
@@ -148,8 +148,8 @@ export default async function HomePage() {
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-6 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} moverAI · De nieuwe manier van verhuizen</p>
           <nav className="flex flex-wrap gap-x-5 gap-y-2">
-            <Link href="/registreren" className="hover:text-foreground">
-              Bedrijf aanmelden
+            <Link href="/bedrijven" className="hover:text-foreground">
+              Voor bedrijven
             </Link>
           </nav>
         </div>

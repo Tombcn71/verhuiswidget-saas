@@ -1,8 +1,8 @@
 import { Globe, Link, MapPin, type LucideIcon } from "lucide-react";
 
-/** De drie manieren om moverAI in te zetten; elk met een eigen pagina. */
+/** De drie manieren om moverAI in te zetten; allemaal secties op de softwarepagina. */
 export const SOLUTIONS: { href: string; name: string; sub: string; Icon: LucideIcon }[] = [
-  { href: "/onlink", name: "Onlink", sub: "Via een linkje", Icon: Link },
-  { href: "/onsite", name: "Onsite", sub: "Op je website", Icon: Globe },
-  { href: "/onspot", name: "Onspot", sub: "Op locatie", Icon: MapPin },
+  { href: "/software#website", name: "Op je website", sub: "Offerte via je eigen site", Icon: Globe },
+  { href: "/software#link", name: "Link versturen", sub: "Via WhatsApp of mail", Icon: Link },
+  { href: "/software#locatie", name: "Op locatie", sub: "Scannen bij de klant", Icon: MapPin },
 ];

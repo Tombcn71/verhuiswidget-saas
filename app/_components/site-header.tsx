@@ -7,11 +7,11 @@ import { SolutionsMenu } from "./solutions-menu";
 import { PlanDemoButton } from "./plan-demo-button";
 import { ThemeToggle } from "@/components/theme";
 
-/** Secties op de startpagina voor verhuizers (/zakelijk), zodat ze ook vanaf de andere pagina's werken. */
+/** Secties op de startpagina voor verhuizers (/software), zodat ze ook vanaf de andere pagina's werken. */
 export const NAV_LINKS = [
-  { href: "/zakelijk#voordelen", label: "Voordelen" },
-  { href: "/zakelijk#pakketten", label: "Pakketten" },
-  { href: "/zakelijk#faq", label: "FAQ" },
+  { href: "/software#voordelen", label: "Voordelen" },
+  { href: "/software#pakketten", label: "Pakketten" },
+  { href: "/software#faq", label: "FAQ" },
 ];
 
 /**
@@ -26,7 +26,7 @@ export async function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-backdrop-filter:bg-background/75">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-6">
-        <Link href="/zakelijk" aria-label="moverAI voor verhuizers, naar de startpagina">
+        <Link href="/software" aria-label="moverAI voor verhuizers, naar de startpagina">
           <Logo />
         </Link>
 

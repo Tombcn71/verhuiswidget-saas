@@ -9,7 +9,7 @@ const isProtectedRoute = createRouteMatcher(["/dashboard(.*)", "/organisatie(.*)
 // live doorsturen naar de marketplace-homepage. Lokaal blijft alles bereikbaar.
 // Alles staat nog in de code (en in de branch `software-versie`).
 const isSoftwarePage = createRouteMatcher([
-  "/zakelijk(.*)",
+  "/software(.*)",
   "/demo(.*)",
   "/kies-plan(.*)",
   "/pakketten(.*)",
