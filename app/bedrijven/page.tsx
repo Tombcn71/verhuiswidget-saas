@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BadgeEuro, CalendarCheck, Camera, Check, Monitor } from "lucide-react";
+import { ArrowRight, BadgeEuro, Check, Clock, Keyboard, Monitor } from "lucide-react";
 import { LogoMark } from "@/app/_components/logo";
 import { DemoSpeler } from "./demo-speler";
 
@@ -18,9 +18,9 @@ export const metadata: Metadata = {
 const GROEN = "text-[#1f9d55]";
 
 const STAPPEN = [
-  { Icon: Camera, title: "Klant maakt foto's", text: "De AI berekent het volume en de prijs met jouw tarieven." },
-  { Icon: CalendarCheck, title: "Klant boekt bij jou", text: "Je krijgt een geboekte klus, geen aanvraag om achteraan te bellen." },
-  { Icon: BadgeEuro, title: "Jij betaalt 10%", text: "Alleen over geboekte klussen. Geen abonnement, geen kosten per lead." },
+  { Icon: Clock, title: "Geen voorinspecties meer", text: "Dat scheelt personeelsuren en brandstof. Je mensen blijven aan het werk, in plaats van naar klanten te rijden die misschien niet boeken." },
+  { Icon: BadgeEuro, title: "Niet meer betalen voor leads", text: "Nu betaal je offerteplatforms voor elke lead, ook als de klant voor een ander kiest. Bij ons betaal je alleen voor klussen die geboekt zijn." },
+  { Icon: Keyboard, title: "Minder typewerk", text: "Geen meubels tellen of offertes uitwerken. Je prijs staat er meteen, en de factuur aan de klant maken wij automatisch." },
 ];
 
 const PUNTEN = [

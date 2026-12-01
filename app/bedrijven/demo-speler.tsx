@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Clock, Phone, Play, X } from "lucide-react";
 import Link from "next/link";
 import { track } from "@vercel/analytics";
+import { LogoMark } from "@/app/_components/logo";
 
 const VIDEO = "/demo/moverai-demo.mp4";
 
@@ -146,36 +147,46 @@ export function DemoSpeler({
             </div>
           )}
 
-          {agenda && (
-            <div className="absolute inset-0 z-10 overflow-y-auto bg-white text-slate-900">
-              <div className="mx-auto w-full max-w-2xl px-5 py-14">
-                <div className="flex flex-col items-center text-center">
+          {/* De agenda wordt al tijdens de demo onzichtbaar geladen, zodat hij er direct staat na de klik. */}
+          <div
+            className={agenda ? "absolute inset-0 z-10 overflow-y-auto bg-slate-50 text-slate-900" : "pointer-events-none absolute inset-0 overflow-hidden opacity-0"}
+            aria-hidden={!agenda}
+          >
+            <div className="mx-auto w-full max-w-3xl px-4 py-8">
+              <div className="overflow-hidden rounded-2xl border-2 border-[#1f9d55]/30 bg-white shadow-lg">
+                <div className="flex justify-center border-b py-6">
+                  <span className="flex items-center gap-1.5 text-lg font-bold tracking-tight">
+                    <LogoMark className="mt-[-0.12em] h-[1.3em] w-[1.3em] shrink-0 text-[#1f9d55]" />
+                    <span>mover<span className="text-[#1f9d55]">AI</span></span>
+                  </span>
+                </div>
+                <div className="flex flex-col items-center px-5 pt-8 pb-4 text-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/tom.jpg" alt="Tom" className="size-24 rounded-full object-cover ring-4 ring-[#1f9d55]/15" />
+                  <img src="/tom.jpg" alt="Tom" className="size-24 rounded-full object-cover ring-4 ring-[#1f9d55]/10" />
                   <p className="mt-3 font-semibold text-slate-500">Tom</p>
                   <p className="mt-1 text-2xl font-bold sm:text-3xl">Kennismaking van 10 minuten</p>
-                  <div className="mt-3 flex gap-4 text-sm text-slate-500">
-                    <span className="inline-flex items-center gap-1.5"><Clock className="size-4" aria-hidden="true" /> 10 min</span>
-                    <span className="inline-flex items-center gap-1.5"><Phone className="size-4" aria-hidden="true" /> Telefoongesprek</span>
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-semibold text-slate-500">
+                    <span className="inline-flex items-center gap-2"><Clock className="size-5" aria-hidden="true" /> 10 min</span>
+                    <span className="inline-flex items-center gap-2"><Phone className="size-5" aria-hidden="true" /> Telefoongesprek</span>
                   </div>
-                  <p className="mt-5 max-w-md text-slate-600">
+                  <p className="mt-5 w-full max-w-md text-left text-slate-700">
                     In 10 minuten vertel ik hoe je op moverAI komt, hoe je je prijzen instelt en wanneer we starten in jouw stad.
                     Dit kan ook &apos;s avonds en in het weekend.
                   </p>
                 </div>
                 {calendlyUrl ? (
-                  <div className="mt-8">
+                  <div className="border-t px-2 pt-6">
                     <p className="text-center text-xl font-bold">Kies een datum en tijd</p>
                     <CalendlyInline url={calendlyUrl} from={from} />
                   </div>
                 ) : (
-                  <p className="mt-8 text-center">
+                  <p className="border-t py-6 text-center">
                     <Link href="/registreren" className="font-semibold text-[#1f9d55] underline">Meld je aan</Link>
                   </p>
                 )}
               </div>
             </div>
-          )}
+          </div>
         </div>
       )}
     </>
