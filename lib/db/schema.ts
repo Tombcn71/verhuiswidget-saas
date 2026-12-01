@@ -102,6 +102,8 @@ export const companies = pgTable("companies", {
   baseLat: doublePrecision("base_lat"),
   baseLon: doublePrecision("base_lon"),
   logoUrl: text("logo_url"),
+  // Google-bedrijfsprofiel (Places-ID) voor het cijfer en de reviews op de marketplace.
+  googlePlaceId: text("google_place_id"),
   primaryColor: text("primary_color").notNull().default("#1f9d55"),
   // Factuurgegevens (op de factuur aan de klant).
   kvkNumber: text("kvk_number"),

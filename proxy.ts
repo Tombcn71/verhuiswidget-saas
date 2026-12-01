@@ -10,7 +10,7 @@ const isProtectedRoute = createRouteMatcher(["/dashboard(.*)", "/organisatie(.*)
 // Alles staat nog in de code (en in de branch `software-versie`).
 const isSoftwarePage = createRouteMatcher([
   "/software(.*)",
-  "/demo(.*)",
+  "/demo/(.*)",
   "/kies-plan(.*)",
   "/pakketten(.*)",
   "/presentatie(.*)",

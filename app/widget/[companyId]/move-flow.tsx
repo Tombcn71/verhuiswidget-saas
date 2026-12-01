@@ -24,7 +24,7 @@ import {
 } from "@/app/_components/icons";
 import { FLOOR_TYPES, boxCount, totalVolume, type MovePlanning } from "@/lib/pricing";
 import { planningRows } from "@/lib/planning";
-import { ChevronRight, CircleCheck, Clock, Globe, Info, Link2, Loader2, Package, Truck, Users, type LucideIcon } from "lucide-react";
+import { ChevronRight, CircleCheck, Clock, Globe, Info, Link2, Loader2, Package, Star, Truck, Users, type LucideIcon } from "lucide-react";
 import { upload } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/app/_components/logo";
@@ -354,7 +354,10 @@ export function MoveFlow({
   const [result, setResult] = useState<Result | null>(null);
   // Marketplace: prijzen van de aangesloten verhuizers (één scan, eigen tarieven) en de keuze.
   const [verhuizers, setVerhuizers] = useState<
-    { key: string; id: string; name: string; logoUrl: string | null; totalCents: number }[] | null
+    {
+      key: string; id: string; name: string; logoUrl: string | null; totalCents: number;
+      google?: { rating: number; count: number; url: string | null; reviews: { author: string; rating: number; text: string; when: string }[] } | null;
+    }[] | null
   >(null);
   const [gekozen, setGekozen] = useState<string | null>(null);
   // Marketplace, laatste stap: eerst de prijzen (lijst → detail), dan pas gegevens. Niets vooraf betalen.
@@ -1339,6 +1342,15 @@ export function MoveFlow({
       </span>
     );
 
+  // Google-cijfer: "4,8 ★ (127)".
+  const sterren = (g: { rating: number; count: number }, groot = false) => (
+    <span className={`inline-flex items-center gap-1 ${groot ? "text-sm" : "text-xs"} text-slate-600`}>
+      <Star className={`${groot ? "h-4 w-4" : "h-3.5 w-3.5"} fill-amber-400 text-amber-400`} />
+      <span className="font-semibold text-slate-900">{g.rating.toFixed(1).replace(".", ",")}</span>
+      <span>({g.count}{groot ? " Google-reviews" : ""})</span>
+    </span>
+  );
+
   // Marketplace: korte bevestiging na het boeken, in plaats van het hele offerteoverzicht.
   const marktBevestiging = gekozenVerhuizer && (
     <div className="py-6 text-center">
@@ -1397,7 +1409,10 @@ export function MoveFlow({
                   className="flex w-full items-center gap-4 rounded-2xl border-2 border-slate-200 p-4 text-left transition hover:border-(--accent)"
                 >
                   {verhuizerLogo(v)}
-                  <span className="flex-1 font-semibold">{v.name}</span>
+                  <span className="flex-1">
+                    <span className="block font-semibold">{v.name}</span>
+                    {v.google && sterren(v.google)}
+                  </span>
                   <span className="text-lg font-bold">{fmt(v.totalCents)}</span>
                   <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" />
                 </button>
@@ -1411,6 +1426,7 @@ export function MoveFlow({
           <div className="flex flex-col items-center text-center">
             {verhuizerLogo(gekozenVerhuizer, true)}
             <h2 className="mt-3 text-2xl font-bold tracking-tight">{gekozenVerhuizer.name}</h2>
+            {gekozenVerhuizer.google && <div className="mt-1">{sterren(gekozenVerhuizer.google, true)}</div>}
             <p className="mt-2 text-4xl font-bold text-(--accent)">{fmt(gekozenVerhuizer.totalCents)}</p>
             <p className="text-sm text-slate-500">Vaste prijs, inclusief btw</p>
           </div>
@@ -1428,6 +1444,21 @@ export function MoveFlow({
               </div>
             ))}
           </dl>
+          {gekozenVerhuizer.google && gekozenVerhuizer.google.reviews.length > 0 && (
+            <div className="mt-4 space-y-2">
+              {gekozenVerhuizer.google.reviews.map((r, i) => (
+                <div key={i} className="rounded-2xl border border-slate-200 p-3 text-sm">
+                  <p className="flex items-center justify-between gap-2">
+                    <span className="font-semibold">{r.author}</span>
+                    <span className="flex">{Array.from({ length: 5 }, (_, n) => <Star key={n} className={`h-3.5 w-3.5 ${n < r.rating ? "fill-amber-400 text-amber-400" : "text-slate-300"}`} />)}</span>
+                  </p>
+                  <p className="mt-1 text-slate-600">{r.text}</p>
+                  {r.when && <p className="mt-1 text-xs text-slate-400">{r.when}</p>}
+                </div>
+              ))}
+              <p className="text-center text-xs text-slate-400">Reviews via Google</p>
+            </div>
+          )}
           <p className="mt-4 text-center text-sm text-slate-600">
             Je betaalt niets vooraf. Je betaalt op de verhuisdag, als alles klaar is.
           </p>

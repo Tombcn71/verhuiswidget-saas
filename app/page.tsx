@@ -78,6 +78,8 @@ export default async function HomePage() {
                 De nieuwe manier van <span className={GROEN}>verhuizen.</span>
               </h1>
               <p className="mt-5 text-lg text-muted-foreground">
+                Niet wachten op offertes, geen huisbezoek meer nodig.
+                <br />
                 Een paar foto&apos;s, meteen je prijs, en je boekt direct.
               </p>
 
@@ -101,8 +103,8 @@ export default async function HomePage() {
           <div className="mx-auto w-full max-w-4xl px-6 pt-14">
             <TextSlider
               slides={[
-                { top: "Maak een paar foto's;", accent: "de AI analyseert direct het volume en berekent binnen 1 minuut je prijs." },
-                { top: "Je verhuizing geregeld in 5 minuten,", accent: "in plaats van 10 dagen." },
+                { top: "Maak een paar foto's;", accent: "de AI analyseert je inboedel en berekent meteen je prijs." },
+                { top: "Je verhuizing geregeld in minuten,", accent: "in plaats van dagen." },
                 { top: "Geen huisbezoek vooraf meer nodig:", accent: "dat scheelt een rit én CO₂-uitstoot." },
               ]}
             />

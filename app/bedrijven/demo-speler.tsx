@@ -1,0 +1,218 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Clock, Phone, Play, X } from "lucide-react";
+import Link from "next/link";
+import { track } from "@vercel/analytics";
+
+const VIDEO = "/demo/moverai-demo.mp4";
+
+/**
+ * "Bekijk de demo": speelt de demo schermvullend af. Na afloop: "Ik wil meer weten",
+ * dat een kort gesprek met Tom laat inplannen (Calendly), zonder door te klikken.
+ */
+export function DemoSpeler({
+  calendlyUrl,
+  from,
+  startOpen = false,
+  sluitNaar,
+}: {
+  calendlyUrl: string | null;
+  from: string;
+  /** Losse demopagina: meteen schermvullend, met een tik om te starten (geluid op een telefoon). */
+  startOpen?: boolean;
+  /** Waar het kruisje heen gaat als de demo de hele pagina is. */
+  sluitNaar?: string;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(startOpen);
+  const [wacht, setWacht] = useState(startOpen);
+  const [slot, setSlot] = useState(false);
+  const [agenda, setAgenda] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && sluit();
+    document.addEventListener("keydown", esc);
+    const oud = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", esc);
+      document.body.style.overflow = oud;
+    };
+  }, [open]);
+
+  function sluit() {
+    setOpen(false);
+    if (sluitNaar) router.push(sluitNaar);
+  }
+
+  function start() {
+    setSlot(false);
+    setAgenda(false);
+    setOpen(true);
+    track("Demo afspelen", { from });
+  }
+
+  return (
+    <>
+      {!startOpen && <button
+        type="button"
+        onClick={start}
+        className="inline-flex h-14 items-center justify-center gap-3 rounded-xl border-2 border-[#1f9d55] bg-white px-6 text-lg font-semibold text-[#1f9d55] transition hover:bg-[#ecf8f1]"
+      >
+        <span className="flex size-8 items-center justify-center rounded-full bg-[#1f9d55] text-white">
+          <Play className="size-4 translate-x-px fill-current" aria-hidden="true" />
+        </span>
+        Bekijk de demo
+      </button>}
+
+      {open && (
+        <div className="fixed inset-0 z-[100] flex flex-col bg-black" role="dialog" aria-modal="true" aria-label="Demo">
+          <button
+            type="button"
+            onClick={sluit}
+            aria-label="Sluiten"
+            className={`absolute top-3 right-3 z-20 flex size-10 items-center justify-center rounded-full backdrop-blur ${agenda ? "bg-slate-100 text-slate-900 hover:bg-slate-200" : "bg-white/15 text-white hover:bg-white/25"}`}
+          >
+            <X className="size-5" />
+          </button>
+          <div className="flex min-h-0 flex-1 items-center justify-center">
+            <video
+              ref={videoRef}
+              src={VIDEO}
+              poster="/demo/moverai-demo.jpg"
+              autoPlay={!startOpen}
+              controls={!slot && !wacht}
+              playsInline
+              preload="auto"
+              onTimeUpdate={(e) => {
+                // De overlay komt 5 seconden voor het einde; daaronder loopt de muziek nog door.
+                const v = e.currentTarget;
+                if (!slot && v.duration > 6 && v.duration - v.currentTime < 5) {
+                  setSlot(true);
+                  track("Demo uitgekeken", { from });
+                }
+              }}
+              onEnded={() => setSlot(true)}
+              className="max-h-full max-w-full"
+            />
+          </div>
+
+          {wacht && (
+            <button
+              type="button"
+              aria-label="Bekijk de demo"
+              onClick={() => {
+                setWacht(false);
+                videoRef.current?.play();
+                track("Demo afspelen", { from });
+              }}
+              className="absolute inset-0 z-10 flex items-center justify-center bg-black/30"
+            >
+              <span className="flex size-20 items-center justify-center rounded-full bg-[#1f9d55] text-white shadow-xl">
+                <Play className="size-9 translate-x-0.5 fill-current" />
+              </span>
+            </button>
+          )}
+
+          {slot && !agenda && (
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-6 bg-slate-950/80 px-6 text-center text-white backdrop-blur-sm">
+              <p className="max-w-md text-3xl font-bold text-balance sm:text-4xl">
+                Jij rijdt alleen nog naar <span className="text-[#4ade80]">klussen</span>, niet naar leads.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setAgenda(true);
+                  track("Demo inplannen", { from });
+                }}
+                className="rounded-xl bg-[#1f9d55] px-7 py-4 text-lg font-semibold text-white transition hover:bg-[#17803f]"
+              >
+                Ik wil meer weten
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSlot(false);
+                  videoRef.current?.play();
+                }}
+                className="text-sm text-white/70 underline"
+              >
+                Nog een keer kijken
+              </button>
+            </div>
+          )}
+
+          {agenda && (
+            <div className="absolute inset-0 z-10 overflow-y-auto bg-white text-slate-900">
+              <div className="mx-auto w-full max-w-2xl px-5 py-14">
+                <div className="flex flex-col items-center text-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/tom.jpg" alt="Tom" className="size-24 rounded-full object-cover ring-4 ring-[#1f9d55]/15" />
+                  <p className="mt-3 font-semibold text-slate-500">Tom</p>
+                  <p className="mt-1 text-2xl font-bold sm:text-3xl">Kennismaking van 10 minuten</p>
+                  <div className="mt-3 flex gap-4 text-sm text-slate-500">
+                    <span className="inline-flex items-center gap-1.5"><Clock className="size-4" aria-hidden="true" /> 10 min</span>
+                    <span className="inline-flex items-center gap-1.5"><Phone className="size-4" aria-hidden="true" /> Telefoongesprek</span>
+                  </div>
+                  <p className="mt-5 max-w-md text-slate-600">
+                    In 10 minuten vertel ik hoe je op moverAI komt, hoe je je prijzen instelt en wanneer we starten in jouw stad.
+                    Dit kan ook &apos;s avonds en in het weekend.
+                  </p>
+                </div>
+                {calendlyUrl ? (
+                  <div className="mt-8">
+                    <p className="text-center text-xl font-bold">Kies een datum en tijd</p>
+                    <CalendlyInline url={calendlyUrl} from={from} />
+                  </div>
+                ) : (
+                  <p className="mt-8 text-center">
+                    <Link href="/registreren" className="font-semibold text-[#1f9d55] underline">Meld je aan</Link>
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Calendly direct in de pagina, zonder doorklikken. */
+function CalendlyInline({ url, from }: { url: string; from: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    type CalendlyApi = { initInlineWidget: (o: { url?: string; parentElement: HTMLElement }) => void };
+    const init = () => (window as unknown as { Calendly?: CalendlyApi }).Calendly?.initInlineWidget({ url: el.dataset.url, parentElement: el });
+    const src = "https://assets.calendly.com/assets/external/widget.js";
+    if (!document.querySelector(`script[src="${src}"]`)) {
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.onload = init;
+      document.body.appendChild(s);
+    } else init();
+    const op = (e: MessageEvent) => {
+      if (e.origin === "https://calendly.com" && e.data?.event === "calendly.event_scheduled") track("Gesprek gepland", { from });
+    };
+    window.addEventListener("message", op);
+    return () => window.removeEventListener("message", op);
+  }, [from]);
+
+  const sep = url.includes("?") ? "&" : "?";
+  return (
+    <div
+      ref={ref}
+      data-url={`${url}${sep}hide_event_type_details=1&hide_gdpr_banner=1&primary_color=1f9d55`}
+      style={{ minWidth: 320, height: 700 }}
+      className="w-full"
+    />
+  );
+}

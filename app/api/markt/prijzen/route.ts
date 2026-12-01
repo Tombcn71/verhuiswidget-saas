@@ -3,6 +3,7 @@ import { calculatePrice, isRushDate } from "@/lib/pricing";
 import { approachKm } from "@/lib/route";
 import { futureDate, geoPoint, jsonResponse as json } from "@/lib/widget-request";
 import { marktBedrijven } from "@/lib/markt";
+import { placeReviews } from "@/lib/places";
 
 export const runtime = "nodejs";
 
@@ -62,7 +63,8 @@ export async function POST(request: Request) {
         rush: isRushDate(parsed.move.moveDate),
         moveDate: parsed.move.moveDate,
       });
-      return { key: company.id, id: company.id, name: company.name, logoUrl: company.logoUrl, totalCents: price.totalCents };
+      const google = company.googlePlaceId ? await placeReviews(company.googlePlaceId) : null;
+      return { key: company.id, id: company.id, name: company.name, logoUrl: company.logoUrl, totalCents: price.totalCents, google };
     }),
   );
 

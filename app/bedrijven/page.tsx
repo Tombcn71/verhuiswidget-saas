@@ -2,12 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BadgeEuro, CalendarCheck, Camera, Check, Monitor } from "lucide-react";
 import { LogoMark } from "@/app/_components/logo";
+import { DemoSpeler } from "./demo-speler";
 
 // Pagina voor bedrijven: klussen via de marketplace. De software staat op /software.
 export const metadata: Metadata = {
   alternates: { canonical: "/bedrijven" },
   title: { absolute: "moverAI voor verhuizers: klussen in plaats van leads" },
   description: "Klanten boeken direct bij jou. Je betaalt alleen 10% over geboekte klussen.",
+  openGraph: {
+    title: "Klussen in plaats van leads",
+    description: "Bekijk in 45 seconden hoe een klant bij jou boekt via moverAI.",
+  },
 };
 
 const GROEN = "text-[#1f9d55]";
@@ -60,12 +65,15 @@ export default function ZakelijkPage() {
             <p className="mt-5 text-lg text-muted-foreground">
               Klanten boeken direct bij jou. Jij betaalt alleen 10% over geboekte klussen.
             </p>
-            <Link
-              href="/registreren"
-              className="mt-8 inline-flex h-14 items-center gap-2 rounded-xl bg-[#1f9d55] px-6 text-lg font-semibold text-white transition hover:bg-[#17803f]"
-            >
-              Aanmelden <ArrowRight className="size-5" />
-            </Link>
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <DemoSpeler calendlyUrl={process.env.CALENDLY_URL ?? null} from="bedrijven kop" />
+              <Link
+                href="/registreren"
+                className="inline-flex h-14 items-center gap-2 rounded-xl bg-[#1f9d55] px-6 text-lg font-semibold text-white transition hover:bg-[#17803f]"
+              >
+                Aanmelden <ArrowRight className="size-5" />
+              </Link>
+            </div>
           </div>
         </section>
 

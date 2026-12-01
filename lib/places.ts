@@ -107,3 +107,80 @@ export const NL_CITIES = [
   "Goes", "Tiel", "Heerenveen", "Drachten", "Sneek", "Meppel", "Wageningen", "Weert",
   "Uden", "Veghel", "Bussum", "Woerden", "Barneveld", "Culemborg", "Winterswijk",
 ];
+
+// ---------- Google-reviews voor de marketplace ----------
+
+export type GoogleReviews = {
+  rating: number;
+  count: number;
+  url: string | null;
+  reviews: { author: string; rating: number; text: string; when: string }[];
+};
+
+/** Zoek een bedrijf op naam (en plaats) om het Google-profiel te koppelen. Max. 5 resultaten. */
+export async function findBusiness(query: string): Promise<PlaceResult[]> {
+  const key = process.env.GOOGLE_PLACES_API_KEY;
+  if (!key) throw new PlacesConfigError("GOOGLE_PLACES_API_KEY ontbreekt.");
+  const res = await fetch(ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": FIELD_MASK },
+    body: JSON.stringify({ textQuery: query, languageCode: "nl", regionCode: "NL", pageSize: 5 }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error(`Google Places gaf ${res.status}`);
+  const data = (await res.json()) as { places?: ApiPlace[] };
+  return (data.places ?? []).slice(0, 5).map((p) => ({
+    placeId: p.id,
+    name: p.displayName?.text ?? "",
+    address: p.formattedAddress ?? null,
+    city: null,
+    phone: p.nationalPhoneNumber ?? null,
+    website: p.websiteUri ?? null,
+    rating: p.rating ?? null,
+    reviewCount: p.userRatingCount ?? null,
+  }));
+}
+
+/**
+ * Cijfer, aantal en de nieuwste reviews van een Google-profiel. Wordt hooguit eens per dag
+ * opnieuw opgehaald (Next-cache), zodat het weinig kost. Geeft null bij een fout.
+ */
+export async function placeReviews(placeId: string): Promise<GoogleReviews | null> {
+  const key = process.env.GOOGLE_PLACES_API_KEY;
+  if (!key || !/^[\w-]+$/.test(placeId)) return null;
+  try {
+    const res = await fetch(`https://places.googleapis.com/v1/places/${placeId}?languageCode=nl`, {
+      headers: { "X-Goog-Api-Key": key, "X-Goog-FieldMask": "rating,userRatingCount,reviews,googleMapsUri" },
+      next: { revalidate: 86400 },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return null;
+    const d = (await res.json()) as {
+      rating?: number;
+      userRatingCount?: number;
+      googleMapsUri?: string;
+      reviews?: {
+        rating?: number;
+        publishTime?: string;
+        relativePublishTimeDescription?: string;
+        text?: { text?: string };
+        originalText?: { text?: string };
+        authorAttribution?: { displayName?: string };
+      }[];
+    };
+    if (!d.rating || !d.userRatingCount) return null;
+    const reviews = (d.reviews ?? [])
+      .filter((r) => (r.text?.text || r.originalText?.text) && r.rating)
+      .sort((a, b) => (b.publishTime ?? "").localeCompare(a.publishTime ?? ""))
+      .slice(0, 3)
+      .map((r) => ({
+        author: r.authorAttribution?.displayName ?? "Google-gebruiker",
+        rating: r.rating ?? 5,
+        text: (r.text?.text || r.originalText?.text || "").slice(0, 280),
+        when: r.relativePublishTimeDescription ?? "",
+      }));
+    return { rating: d.rating, count: d.userRatingCount, url: d.googleMapsUri ?? null, reviews };
+  } catch {
+    return null;
+  }
+}

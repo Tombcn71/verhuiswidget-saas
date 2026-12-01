@@ -1,18 +1,21 @@
 import type { Metadata } from "next";
-import { Widget } from "@/app/widget/[companyId]/widget";
-import { DEMO_COMPANY_PUBLIC } from "@/lib/demo";
+import { DemoSpeler } from "@/app/bedrijven/demo-speler";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/demo" },
-  title: { absolute: "Probeer moverAI in 1 minuut" },
-  description: "Maak foto's van een kamer en zie hoe de AI de meubels herkent en direct een offerte maakt.",
+  title: { absolute: "moverAI: bekijk de demo" },
+  description: "Bekijk in 40 seconden hoe een klant bij jou boekt via moverAI.",
+  openGraph: {
+    title: "Klussen in plaats van leads",
+    description: "Bekijk in 40 seconden hoe een klant bij jou boekt via moverAI.",
+  },
 };
 
-/** Algemene demolink (bijv. om te delen): de demo schermvullend, zonder homepage eromheen. */
+/** Losse demolink om te delen: de video meteen schermvullend. Het kruisje gaat naar /bedrijven. */
 export default function DemoPage() {
   return (
-    <div className="mx-auto w-full max-w-md bg-white sm:shadow-xl sm:ring-1 sm:ring-slate-200">
-      <Widget company={DEMO_COMPANY_PUBLIC} demo calendlyUrl={process.env.CALENDLY_URL ?? null} />
+    <div className="min-h-dvh bg-black">
+      <DemoSpeler calendlyUrl={process.env.CALENDLY_URL ?? null} from="demo-link" startOpen sluitNaar="/bedrijven" />
     </div>
   );
 }

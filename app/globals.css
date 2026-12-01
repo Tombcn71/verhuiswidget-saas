@@ -196,3 +196,21 @@ body {
 .dark .ring-emerald-200 { --tw-ring-color: rgb(16 185 129 / 0.35); }
 .dark .text-emerald-800 { color: var(--color-emerald-300); }
 
+
+/* AI-glans over de knop "Bereken je prijs": om de paar seconden een lichtstreep van links naar rechts. */
+.ai-glans::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: ai-glans 4s ease-in-out 1s infinite;
+  pointer-events: none;
+}
+@keyframes ai-glans {
+  0% { transform: translateX(-120%); }
+  30%, 100% { transform: translateX(120%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-glans::after { animation: none; display: none; }
+}
