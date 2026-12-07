@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -10,11 +11,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { deleteAction, updateAction } from "../../actions";
 import { StageBadge } from "../../stage-badge";
+import { whatsappOpening } from "../../opening";
+import { WaButton } from "../../wa-button";
 import { WhatsappMessages } from "./whatsapp-card";
-
-/** Openingsbericht voor WhatsApp. Zonder contactnaam begint het met "Hoi,". */
-const whatsappOpening = (naam: string | null) =>
-  `Hoi${naam?.trim() ? ` ${naam.trim()}` : ""}, ik zag jullie op Google voor verhuizingen in regio Den Haag/Rotterdam. Ik run moverAI: klanten maken een paar foto's van hun inboedel, onze AI berekent direct de m³ en prijs, en ze boeken meteen een verhuizer. Geen huisbezoeken of offerte-gedoe dus. Zoek voor komende maand nog 3 betrouwbare teams in regio 070/010 om klussen aan door te zetten. Kost niks om erop te staan. Mag ik je een korte demo sturen?`;
 
 function Field({ label, name, defaultValue }: { label: string; name: string; defaultValue?: string | null }) {
   return (
@@ -47,42 +46,64 @@ export default async function ProspectPage({ params }: PageProps<"/admin/prospec
           <ArrowLeft /> Terug
         </Link>
       </Button>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{p.companyName}</h1>
-        <StageBadge stage={p.stage} />
-      </div>
-      <p className="text-sm text-muted-foreground">
-        {p.demoOpenedAt ? `👀 Demolink geopend: ${formatDateTime(p.demoOpenedAt)}` : "Demolink nog niet geopend."}
-        {p.rating != null && ` · ${p.rating.toLocaleString("nl-NL")}★ (${p.reviewCount ?? 0} reviews)`}
-        {p.placeId && (
-          <>
-            {" · "}
-            <a
-              href={`https://www.google.com/maps/place/?q=place_id:${p.placeId}`}
-              target="_blank"
-              rel="noopener"
-              className="text-primary underline"
-            >
-              Google Maps
-            </a>
-          </>
-        )}
-      </p>
-
       <Card>
         <CardHeader>
-          <CardTitle>WhatsApp</CardTitle>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-semibold tracking-tight">{p.companyName}</h1>
+            <StageBadge stage={p.stage} />
+          </div>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <WhatsappMessages id={p.id} waNumber={waNumber} messages={messages} replied={!!p.whatsappRepliedAt} />
+        <CardContent className="space-y-4">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
+            {[
+              ["Contactpersoon", p.contactName],
+              ["Telefoon", p.phone ?? (waNumber && `+${waNumber}`)],
+              ["Plaats", p.address ?? p.city],
+              ["Reviews", p.rating != null && `${p.rating.toLocaleString("nl-NL")}★ (${p.reviewCount ?? 0})`],
+              ["Demo", p.demoOpenedAt ? `Geopend ${formatDateTime(p.demoOpenedAt)}` : "Nog niet geopend"],
+              ["Notitie", p.notes],
+            ].map(
+              ([label, value]) =>
+                value && (
+                  <Fragment key={label as string}>
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className="break-words">{value}</dd>
+                  </Fragment>
+                ),
+            )}
+          </dl>
+          <div className="flex flex-wrap gap-2">
+            {waNumber && !p.whatsappSentAt && (
+              <WaButton id={p.id} number={waNumber} text={whatsappOpening(p.contactName)} />
+            )}
+            {p.website && (
+              <Button asChild size="sm" variant="outline">
+                <a href={p.website} target="_blank" rel="noopener">
+                  Website
+                </a>
+              </Button>
+            )}
+            {p.placeId && (
+              <Button asChild size="sm" variant="outline">
+                <a href={`https://www.google.com/maps/place/?q=place_id:${p.placeId}`} target="_blank" rel="noopener">
+                  Google Maps
+                </a>
+              </Button>
+            )}
+          </div>
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Gegevens</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <details className="rounded-xl border bg-card p-4">
+        <summary className="cursor-pointer font-medium">WhatsApp-berichten</summary>
+        <div className="mt-3 space-y-3">
+          <WhatsappMessages id={p.id} waNumber={waNumber} messages={messages} replied={!!p.whatsappRepliedAt} />
+        </div>
+      </details>
+
+      <details className="rounded-xl border bg-card p-4">
+        <summary className="cursor-pointer font-medium">Gegevens aanpassen</summary>
+        <div className="mt-3">
           <form action={updateAction} className="grid gap-4 sm:grid-cols-2">
             <input type="hidden" name="id" value={p.id} />
             <div className="grid gap-1.5">
@@ -107,8 +128,8 @@ export default async function ProspectPage({ params }: PageProps<"/admin/prospec
               Opslaan
             </Button>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </details>
 
       <form action={deleteAction}>
         <input type="hidden" name="id" value={p.id} />

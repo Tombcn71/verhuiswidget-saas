@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { createAction } from "./actions";
 import { FetchForm } from "./fetch-form";
 import { StageBadge } from "./stage-badge";
+import { WaButton } from "./wa-button";
+import { whatsappOpening } from "./opening";
 
 // Ophalen via Google bekijkt soms ook websites.
 export const maxDuration = 300;
@@ -36,19 +38,28 @@ export default async function CrmPage() {
             <p className="py-10 text-center text-sm text-muted-foreground">Nog geen bedrijven.</p>
           )}
           {list.map((p) => (
-            <Link
-              key={p.id}
-              href={`/admin/prospects/${p.id}`}
-              className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted/50"
-            >
-              <span className="min-w-0">
+            <div key={p.id} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50">
+              <Link href={`/admin/prospects/${p.id}`} className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{p.companyName}</span>
                 <span className="block truncate text-xs text-muted-foreground">
                   {[p.city, p.reviewCount != null && `${p.reviewCount} reviews`].filter(Boolean).join(" · ")}
                 </span>
-              </span>
+              </Link>
+              {(p.website || p.placeId) && (
+                <a
+                  href={p.website ?? `https://www.google.com/maps/place/?q=place_id:${p.placeId}`}
+                  target="_blank"
+                  rel="noopener"
+                  className="shrink-0 text-sm text-primary underline"
+                >
+                  {p.website ? "Website" : "Google"}
+                </a>
+              )}
               <StageBadge stage={p.stage} />
-            </Link>
+              {p.stage === "nieuw" && p.whatsapp && /^\d{8,}$/.test(p.whatsapp) && (
+                <WaButton id={p.id} number={p.whatsapp} text={whatsappOpening(p.contactName)} />
+              )}
+            </div>
           ))}
         </CardContent>
       </Card>

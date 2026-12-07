@@ -199,7 +199,8 @@ export async function markDemoBooked(slug: string): Promise<void> {
 /** Meer reviews dan dit = waarschijnlijk geen klein of beginnend bedrijf. */
 export const MAX_REVIEWS = 25;
 
-const CURSOR_KEY = "places_cursor_marketplace";
+const CURSOR_KEY = "places_cursor_verhuizers"; // nieuwe zoektermen: weer vooraan beginnen
+const GEEN_VERHUIZER = /taxi|limousine|tours?\b|shuttle|minibus|man met (de )?bus|koerier/i;
 const SEARCHES = ZOEKTERMEN.flatMap((term) => REGIO_PLAATSEN.map((city) => ({ term, city })));
 
 /** "06 12345678" of "+31 6 …" → "31612345678"; een vast nummer → null. */
@@ -233,6 +234,8 @@ export async function fetchNewProspects(count: number): Promise<{ added: number;
     const small = places.filter(
       (p) =>
         (p.reviewCount ?? 0) <= MAX_REVIEWS &&
+        !GEEN_VERHUIZER.test(p.name) &&
+        /verhui|mov(er|ing)/i.test(p.name) &&
         !placeIds.has(p.placeId) &&
         !names.has(nameKey(p.name)) &&
         !(p.phone && phones.has(phoneKey(p.phone))),
@@ -242,7 +245,7 @@ export async function fetchNewProspects(count: number): Promise<{ added: number;
     let allUsed = true;
     for (const [i, p] of small.entries()) {
       const whatsapp = mobileNumber(p.phone) ?? scans[i].whatsapp;
-      if (!whatsapp) continue;
+      if (!whatsapp || !/^\d{8,}$/.test(whatsapp)) continue;
       if (toInsert.length >= count) {
         allUsed = false;
         break;

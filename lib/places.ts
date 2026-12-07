@@ -92,8 +92,7 @@ export async function searchMovers(
 
 /** Zoektermen en plaatsen voor kleine, beginnende verhuizers in de startregio. */
 export const ZOEKTERMEN = [
-  "man met bus", "verhuisservice", "verhuishulp", "studentenverhuizing",
-  "klus en verhuisservice", "koerier en verhuizingen", "verhuisbedrijf",
+  "verhuisbedrijf", "verhuisservice", "verhuizers", "studentenverhuizing",
 ];
 export const REGIO_PLAATSEN = [
   "Den Haag", "Rotterdam", "Delft", "Schiedam", "Zoetermeer", "Rijswijk", "Capelle aan den IJssel",
