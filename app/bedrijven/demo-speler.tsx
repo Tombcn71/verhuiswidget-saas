@@ -84,7 +84,7 @@ export function DemoSpeler({
             <video
               ref={videoRef}
               src={VIDEO}
-              poster={startOpen ? "/demo/moverai-demo.jpg" : undefined}
+              poster={startOpen ? "/demo/moverai-demo-omslag.jpg" : "/demo/moverai-demo.jpg"}
               autoPlay={!startOpen}
               controls={!slot && !wacht}
               playsInline
