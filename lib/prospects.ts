@@ -1,19 +1,18 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { adminState, db, prospects, type NewProspect, type Prospect } from "@/lib/db";
-import { NL_CITIES, searchMovers } from "@/lib/places";
+import { REGIO_PLAATSEN, ZOEKTERMEN, searchMovers } from "@/lib/places";
 import { scanWebsites } from "@/lib/website-email";
 import { appUrl } from "@/lib/app-url";
 import { slugify } from "@/lib/slug";
 
-/** Fases in de verkoop-pijplijn van moverAI, in volgorde. */
+/** Fases bij het werven van verhuizers voor de marketplace, in volgorde. */
 export const STAGES = [
   { key: "nieuw", label: "Nieuw" },
-  { key: "gebeld", label: "Benaderd" }, // gebeld of geappt
+  { key: "gebeld", label: "Geappt" },
   { key: "demo_gestuurd", label: "Demo gestuurd" },
-  { key: "demo_gedaan", label: "Demo gedaan" },
-  { key: "gesprek", label: "Gesprek gepland" },
-  { key: "proef", label: "Proef gestart" },
-  { key: "klant", label: "Klant" },
+  { key: "demo_gedaan", label: "Gekeken" },
+  { key: "gesprek", label: "Gesprek" },
+  { key: "klant", label: "Doet mee" },
   { key: "afgevallen", label: "Afgevallen" },
 ] as const;
 
@@ -42,112 +41,13 @@ export function demoLinkFor(p: Pick<Prospect, "slug">): string {
   return `${appUrl()}/demo/${p.slug}`;
 }
 
-// --- Lijst inlezen (geplakt uit Excel/Google Sheets of CSV) -----------------
-
-const COLUMN_ALIASES: Record<string, keyof NewProspect> = {
-  bedrijf: "companyName",
-  bedrijfsnaam: "companyName",
-  naam: "companyName",
-  company: "companyName",
-  contact: "contactName",
-  contactpersoon: "contactName",
-  telefoon: "phone",
-  tel: "phone",
-  telefoonnummer: "phone",
-  mobiel: "phone",
-  phone: "phone",
-  email: "email",
-  "e-mail": "email",
-  mail: "email",
-  website: "website",
-  site: "website",
-  plaats: "city",
-  stad: "city",
-  woonplaats: "city",
-  city: "city",
-  notitie: "notes",
-  notities: "notes",
-  opmerking: "notes",
-  opmerkingen: "notes",
-};
-
-export type ImportRow = Pick<
-  NewProspect,
-  "companyName" | "contactName" | "phone" | "email" | "website" | "city" | "notes"
->;
-
-/**
- * Leest een geplakte tabel. Eerste regel = kolomnamen (bijv. Bedrijf, Telefoon,
- * Plaats). Scheidingsteken: tab (Excel/Sheets), puntkomma of komma.
- */
-export function parseProspectTable(text: string): { rows: ImportRow[]; unknownColumns: string[] } {
-  const lines = text.split(/\r?\n/).filter((l) => l.trim());
-  if (lines.length < 2) return { rows: [], unknownColumns: [] };
-  const sep = lines[0].includes("\t") ? "\t" : lines[0].includes(";") ? ";" : ",";
-  const split = (l: string) => l.split(sep).map((c) => c.trim().replace(/^"(.*)"$/, "$1"));
-
-  const header = split(lines[0]).map((h) => h.toLowerCase());
-  const fields = header.map((h) => COLUMN_ALIASES[h] ?? null);
-  const unknownColumns = header.filter((_, i) => !fields[i]);
-
-  const rows: ImportRow[] = [];
-  for (const line of lines.slice(1)) {
-    const cells = split(line);
-    const row: Partial<ImportRow> = {};
-    fields.forEach((f, i) => {
-      const v = cells[i]?.trim();
-      if (f && v) (row as Record<string, string>)[f] = v;
-    });
-    if (row.companyName) rows.push(row as ImportRow);
-  }
-  return { rows, unknownColumns };
-}
+export type NewRow = Pick<NewProspect, "companyName" | "contactName" | "city" | "notes" | "whatsapp">;
 
 /** Telefoonnummer zonder opmaak, om dubbelen te herkennen ("06-123 45678" = "0612345678"). */
 const phoneKey = (p: string | null | undefined) => (p ?? "").replace(/\D/g, "").replace(/^31/, "0");
 const nameKey = (n: string) => n.trim().toLowerCase().replace(/\s+/g, " ");
 
-/**
- * Grote lijsten in één keer: bestaande namen/nummers en links één keer ophalen,
- * dubbelen overslaan (zelfde naam of zelfde telefoonnummer, ook binnen de lijst)
- * en in blokken van 500 opslaan.
- */
-export async function importProspects(
-  rows: ImportRow[],
-): Promise<{ added: number; skipped: number }> {
-  const existing = await db
-    .select({ slug: prospects.slug, name: prospects.companyName, phone: prospects.phone })
-    .from(prospects);
-  const slugs = new Set(existing.map((e) => e.slug));
-  const names = new Set(existing.map((e) => nameKey(e.name)));
-  const phones = new Set(existing.map((e) => phoneKey(e.phone)).filter(Boolean));
-
-  const toInsert: NewProspect[] = [];
-  let skipped = 0;
-  for (const row of rows) {
-    const n = nameKey(row.companyName);
-    const ph = phoneKey(row.phone);
-    if (names.has(n) || (ph && phones.has(ph))) {
-      skipped++;
-      continue;
-    }
-    names.add(n);
-    if (ph) phones.add(ph);
-
-    const base = slugify(row.companyName);
-    let slug = base;
-    for (let i = 2; slugs.has(slug); i++) slug = `${base}-${i}`;
-    slugs.add(slug);
-    toInsert.push({ ...row, slug });
-  }
-
-  for (let i = 0; i < toInsert.length; i += 500) {
-    await db.insert(prospects).values(toInsert.slice(i, i + 500));
-  }
-  return { added: toInsert.length, skipped };
-}
-
-export async function createProspect(row: ImportRow): Promise<Prospect> {
+export async function createProspect(row: NewRow & Pick<NewProspect, "email">): Promise<Prospect> {
   const [p] = await db
     .insert(prospects)
     .values({ ...row, slug: await uniqueSlug(row.companyName) })
@@ -262,12 +162,16 @@ export async function markWhatsapp(
   }
 }
 
-/** Eerste keer dat de demolink geopend wordt. */
+/** Eerste keer dat de demolink geopend wordt: fase → "Gekeken". */
 export async function markDemoOpened(slug: string): Promise<void> {
   await db
     .update(prospects)
     .set({ demoOpenedAt: new Date(), updatedAt: new Date() })
     .where(and(eq(prospects.slug, slug), isNull(prospects.demoOpenedAt)));
+  await db
+    .update(prospects)
+    .set({ stage: "demo_gedaan" })
+    .where(and(eq(prospects.slug, slug), inArray(prospects.stage, BEFORE_DEMO)));
 }
 
 /** Demo afgerond (offerte aangevraagd): fase → "Demo gedaan". */
@@ -290,153 +194,87 @@ export async function markDemoBooked(slug: string): Promise<void> {
     .where(and(eq(prospects.slug, slug), isNull(prospects.demoBookedAt)));
 }
 
-// --- Nieuwe verhuisbedrijven ophalen via Google Places ----------------------
+// --- Kleine verhuisbedrijven ophalen via Google Places ----------------------
 
-type PlacesCursor = { cityIndex: number; pageToken: string | null };
-const CURSOR_KEY = "places_cursor_kozijnen"; // aparte teller: begint weer bij Amsterdam
+/** Meer reviews dan dit = waarschijnlijk geen klein of beginnend bedrijf. */
+export const MAX_REVIEWS = 25;
 
-async function readCursor(): Promise<PlacesCursor> {
-  const [row] = await db.select().from(adminState).where(eq(adminState.key, CURSOR_KEY)).limit(1);
-  const v = row?.value as Partial<PlacesCursor> | undefined;
-  return { cityIndex: v?.cityIndex ?? 0, pageToken: v?.pageToken ?? null };
-}
+const CURSOR_KEY = "places_cursor_marketplace";
+const SEARCHES = ZOEKTERMEN.flatMap((term) => REGIO_PLAATSEN.map((city) => ({ term, city })));
 
-async function writeCursor(cursor: PlacesCursor): Promise<void> {
-  await db
-    .insert(adminState)
-    .values({ key: CURSOR_KEY, value: cursor })
-    .onConflictDoUpdate({ target: adminState.key, set: { value: cursor, updatedAt: new Date() } });
-}
-
-/** Welke plaats de volgende automatische ophaalronde doet (voor in de CRM). */
-export async function nextPlacesCity(): Promise<string | null> {
-  const c = await readCursor();
-  return NL_CITIES[c.cityIndex] ?? null;
+/** "06 12345678" of "+31 6 …" → "31612345678"; een vast nummer → null. */
+function mobileNumber(phone: string | null | undefined): string | null {
+  const d = phoneKey(phone);
+  return /^06\d{8}$/.test(d) ? `31${d.slice(1)}` : null;
 }
 
 /**
- * Haalt `count` nieuwe verhuisbedrijven met WhatsApp op hun website op en voegt ze
- * toe als "Nieuw" (zonder WhatsApp: overgeslagen). Dubbelen (zelfde Google-ID, naam of telefoonnummer) worden overgeslagen; er
- * wordt doorgezocht tot er genoeg nieuwe zijn. Zonder `city` worden de plaatsen
- * uit NL_CITIES afgewerkt en onthoudt de app waar hij was gebleven.
+ * Haalt `count` kleine verhuisbedrijven op: hooguit MAX_REVIEWS reviews en bereikbaar
+ * via WhatsApp (06-nummer bij Google, of WhatsApp op hun website). De app onthoudt
+ * bij welke zoekopdracht hij was.
  */
-export async function fetchNewProspects(input: {
-  count: number;
-  city?: string | null;
-}): Promise<{ added: number; skipped: number; noWhatsapp: number; cities: string[]; done: boolean }> {
+export async function fetchNewProspects(count: number): Promise<{ added: number; done: boolean }> {
+  const [row] = await db.select().from(adminState).where(eq(adminState.key, CURSOR_KEY)).limit(1);
+  let index = (row?.value as { index?: number } | undefined)?.index ?? 0;
+
   const existing = await db
     .select({ placeId: prospects.placeId, name: prospects.companyName, phone: prospects.phone, slug: prospects.slug })
     .from(prospects);
-  const placeIds = new Set(existing.map((e) => e.placeId).filter(Boolean));
+  const placeIds = new Set(existing.map((e) => e.placeId));
   const names = new Set(existing.map((e) => nameKey(e.name)));
   const phones = new Set(existing.map((e) => phoneKey(e.phone)).filter(Boolean));
   const slugs = new Set(existing.map((e) => e.slug));
-
-  const manual = input.city?.trim() || null;
-  let cursor: PlacesCursor = manual ? { cityIndex: -1, pageToken: null } : await readCursor();
   const toInsert: NewProspect[] = [];
-  const cities = new Set<string>();
-  let skipped = 0;
-  let noWhatsapp = 0;
-  let done = false;
 
   // Max. 10 zoekopdrachten per klik: houdt de kosten voorspelbaar.
-  for (let calls = 0; calls < 10 && toInsert.length < input.count; calls++) {
-    const city = manual ?? NL_CITIES[cursor.cityIndex];
-    if (!city) {
-      done = true; // alle plaatsen gehad
-      break;
-    }
-    cities.add(city);
-    const { places, nextPageToken } = await searchMovers(city, cursor.pageToken);
+  for (let calls = 0; calls < 10 && toInsert.length < count && index < SEARCHES.length; calls++) {
+    const { term, city } = SEARCHES[index];
+    const { places } = await searchMovers(term, city);
+    const small = places.filter(
+      (p) =>
+        (p.reviewCount ?? 0) <= MAX_REVIEWS &&
+        !placeIds.has(p.placeId) &&
+        !names.has(nameKey(p.name)) &&
+        !(p.phone && phones.has(phoneKey(p.phone))),
+    );
+    const scans = await scanWebsites(small.map((p) => (mobileNumber(p.phone) ? null : p.website)), 10);
 
-    // Alleen kozijnenbedrijven zonder calculator of offerteformulier: die belt Tom.
-    const fresh = places.filter((p) => {
-      const ph = phoneKey(p.phone);
-      const dup = placeIds.has(p.placeId) || names.has(nameKey(p.name)) || (ph && phones.has(ph));
-      if (dup) skipped++;
-      return !dup && p.website;
-    });
-    const scans = await scanWebsites(fresh.map((p) => p.website), 10);
-
-    for (const [i, p] of fresh.entries()) {
-      if (toInsert.length >= input.count) break;
-      // Wie al een calculator of offerteformulier heeft, slaan we over.
-      if (scans[i].calculator) {
-        noWhatsapp++;
-        continue;
+    let allUsed = true;
+    for (const [i, p] of small.entries()) {
+      const whatsapp = mobileNumber(p.phone) ?? scans[i].whatsapp;
+      if (!whatsapp) continue;
+      if (toInsert.length >= count) {
+        allUsed = false;
+        break;
       }
-      const n = nameKey(p.name);
-      const ph = phoneKey(p.phone);
       placeIds.add(p.placeId);
-      names.add(n);
-      if (ph) phones.add(ph);
+      names.add(nameKey(p.name));
+      if (p.phone) phones.add(phoneKey(p.phone));
       const base = slugify(p.name);
       let slug = base;
-      for (let i = 2; slugs.has(slug); i++) slug = `${base}-${i}`;
+      for (let n = 2; slugs.has(slug); n++) slug = `${base}-${n}`;
       slugs.add(slug);
       toInsert.push({
         slug,
         companyName: p.name,
         phone: p.phone,
+        whatsapp,
         website: p.website,
-        city: p.city ?? (manual ? null : city),
+        city: p.city ?? city,
         address: p.address,
         placeId: p.placeId,
         rating: p.rating,
         reviewCount: p.reviewCount,
-        email: scans[i].email,
-        whatsapp: scans[i].whatsapp,
-        siteCheckedAt: new Date(),
       });
     }
-
-    // Volgende pagina van deze plaats, of door naar de volgende plaats.
-    if (nextPageToken) {
-      cursor = { ...cursor, pageToken: nextPageToken };
-    } else if (manual) {
-      done = true;
-      break;
-    } else {
-      cursor = { cityIndex: cursor.cityIndex + 1, pageToken: null };
-    }
+    // Niet alles gebruikt: deze zoekopdracht de volgende keer opnieuw.
+    if (allUsed) index++;
   }
 
   if (toInsert.length) await db.insert(prospects).values(toInsert);
-  if (!manual) await writeCursor(cursor);
-  return { added: toInsert.length, skipped, noWhatsapp, cities: [...cities], done };
-}
-
-/**
- * Bestaande bedrijven met een website die nog niet zijn bekeken: WhatsApp (en een
- * ontbrekend e-mailadres) van hun site halen. Per klik een deel, zodat het binnen
- * de tijdslimiet blijft.
- */
-export async function checkProspectSites(
-  limit = 30,
-): Promise<{ checked: number; whatsapp: number; remaining: number }> {
-  const todo = await db
-    .select({ id: prospects.id, website: prospects.website, email: prospects.email })
-    .from(prospects)
-    .where(and(isNull(prospects.siteCheckedAt), sql`${prospects.website} is not null`, sql`${prospects.stage} <> 'afgevallen'`))
-    .limit(limit);
-  const scans = await scanWebsites(todo.map((p) => p.website), 8);
-  const now = new Date();
-  await Promise.all(
-    todo.map((p, i) =>
-      db
-        .update(prospects)
-        .set({
-          whatsapp: scans[i].whatsapp,
-          ...(!p.email && scans[i].email ? { email: scans[i].email } : {}),
-          siteCheckedAt: now,
-        })
-        .where(eq(prospects.id, p.id)),
-    ),
-  );
-  const [{ n }] = await db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(prospects)
-    .where(and(isNull(prospects.siteCheckedAt), sql`${prospects.website} is not null`, sql`${prospects.stage} <> 'afgevallen'`));
-  return { checked: todo.length, whatsapp: scans.filter((s) => s.whatsapp).length, remaining: n };
+  await db
+    .insert(adminState)
+    .values({ key: CURSOR_KEY, value: { index } })
+    .onConflictDoUpdate({ target: adminState.key, set: { value: { index }, updatedAt: new Date() } });
+  return { added: toInsert.length, done: index >= SEARCHES.length };
 }

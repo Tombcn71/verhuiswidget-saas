@@ -85,7 +85,7 @@ export default async function HomePage() {
               <p className="mt-5 text-lg text-muted-foreground">
                 Niet wachten op offertes, geen huisbezoek meer nodig.
                 <br />
-                Binnenkort: een paar foto&apos;s, meteen je prijs, en je boekt direct.
+                Een paar foto&apos;s, meteen je prijs, en je boekt direct.
               </p>
 
               <p className="mt-8 text-lg font-medium">

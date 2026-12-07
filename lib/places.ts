@@ -29,9 +29,6 @@ const FIELD_MASK = [
   "nextPageToken",
 ].join(",");
 
-/** Waar we op zoeken; per plaats, bijvoorbeeld "kozijnen in Utrecht". */
-export const ZOEKTERM = "kozijnen";
-
 export class PlacesConfigError extends Error {}
 
 type ApiPlace = {
@@ -46,8 +43,9 @@ type ApiPlace = {
   businessStatus?: string;
 };
 
-/** Eén pagina (max. 20) resultaten voor "verhuisbedrijf in <plaats>". */
+/** Eén pagina (max. 20) resultaten voor "<term> in <plaats>". */
 export async function searchMovers(
+  term: string,
   city: string,
   pageToken?: string | null,
 ): Promise<{ places: PlaceResult[]; nextPageToken: string | null }> {
@@ -62,7 +60,7 @@ export async function searchMovers(
       "X-Goog-FieldMask": FIELD_MASK,
     },
     body: JSON.stringify({
-      textQuery: `${ZOEKTERM} in ${city}`,
+      textQuery: `${term} in ${city}`,
       languageCode: "nl",
       regionCode: "NL",
       pageSize: 20,
@@ -92,20 +90,13 @@ export async function searchMovers(
   return { places, nextPageToken: data.nextPageToken ?? null };
 }
 
-/** Plaatsen die automatisch worden afgewerkt, van groot naar klein. */
-export const NL_CITIES = [
-  "Amsterdam", "Rotterdam", "Den Haag", "Utrecht", "Eindhoven", "Groningen", "Tilburg",
-  "Almere", "Breda", "Nijmegen", "Apeldoorn", "Arnhem", "Haarlem", "Enschede",
-  "Haarlemmermeer", "Amersfoort", "Zaanstad", "Den Bosch", "Zwolle", "Leiden", "Zoetermeer",
-  "Leeuwarden", "Maastricht", "Dordrecht", "Ede", "Alphen aan den Rijn", "Alkmaar",
-  "Westland", "Emmen", "Delft", "Venlo", "Deventer", "Sittard-Geleen", "Helmond",
-  "Oss", "Amstelveen", "Hilversum", "Súdwest-Fryslân", "Heerlen", "Nissewaard",
-  "Hengelo", "Purmerend", "Roosendaal", "Schiedam", "Lelystad", "Leidschendam-Voorburg",
-  "Almelo", "Gouda", "Hoorn", "Vlaardingen", "Assen", "Bergen op Zoom", "Capelle aan den IJssel",
-  "Veenendaal", "Katwijk", "Zeist", "Nieuwegein", "Roermond", "Den Helder", "Doetinchem",
-  "Hoogeveen", "Terneuzen", "Middelburg", "Vlissingen", "Kampen", "Harderwijk", "Zutphen",
-  "Goes", "Tiel", "Heerenveen", "Drachten", "Sneek", "Meppel", "Wageningen", "Weert",
-  "Uden", "Veghel", "Bussum", "Woerden", "Barneveld", "Culemborg", "Winterswijk",
+/** Zoektermen en plaatsen voor kleine, beginnende verhuizers in de startregio. */
+export const ZOEKTERMEN = [
+  "man met bus", "verhuisservice", "verhuishulp", "studentenverhuizing",
+  "klus en verhuisservice", "koerier en verhuizingen", "verhuisbedrijf",
+];
+export const REGIO_PLAATSEN = [
+  "Den Haag", "Rotterdam", "Delft", "Schiedam", "Zoetermeer", "Rijswijk", "Capelle aan den IJssel",
 ];
 
 // ---------- Google-reviews voor de marketplace ----------

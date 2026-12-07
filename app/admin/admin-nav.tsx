@@ -8,10 +8,7 @@ const ITEMS = [
   { href: "/admin", label: "CRM" },
   { href: "/admin/boekingen", label: "Boekingen" },
   { href: "/admin/verhuizers", label: "Verhuizers" },
-  { href: "/admin/demo-leads", label: "Demo-leads" },
   { href: "/admin/feedback", label: "Feedback" },
-  { href: "/admin/belscript", label: "Belscript" },
-  { href: "/admin/demogesprek", label: "Demogesprek" },
 ];
 
 export function AdminNav() {

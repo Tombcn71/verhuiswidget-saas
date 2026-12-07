@@ -1,53 +1,26 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink } from "lucide-react";
-import {
-  STAGES,
-  demoLinkFor,
-  getProspect,
-} from "@/lib/prospects";
+import { ArrowLeft } from "lucide-react";
+import { STAGES, demoLinkFor, getProspect } from "@/lib/prospects";
 import { formatDateTime } from "@/lib/format";
-import { appUrl } from "@/lib/app-url";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CopyBlock } from "@/app/_components/copy-block";
 import { deleteAction, updateAction } from "../../actions";
 import { StageBadge } from "../../stage-badge";
-import { ContactButtons } from "../../contact-buttons";
-import { CopyName } from "../../copy-name";
 import { WhatsappMessages } from "./whatsapp-card";
 
-/**
- * Openingsbericht voor WhatsApp: kort en zakelijk. Eerder geappte bedrijven kunnen nog op
- * B staan; die krijgen hetzelfde bericht en vervolg.
- */
-const WHATSAPP_OPENING = "Goedendag, ik ben Tom van moverAI. Met mijn AI-software voor verhuizers win je meer klussen en bespaar je uren en brandstof. Mag ik een korte presentatie sturen?";
-const WHATSAPP_OPENINGS = { A: WHATSAPP_OPENING, B: WHATSAPP_OPENING };
+/** Openingsbericht voor WhatsApp. Zonder contactnaam begint het met "Hoi,". */
+const whatsappOpening = (naam: string | null) =>
+  `Hoi${naam?.trim() ? ` ${naam.trim()}` : ""}, ik zag jullie op Google voor verhuizingen in regio Den Haag/Rotterdam. Ik run moverAI: klanten maken een paar foto's van hun inboedel, onze AI berekent direct de m³ en prijs, en ze boeken meteen een verhuizer. Geen huisbezoeken of offerte-gedoe dus. Zoek voor komende maand nog 3 betrouwbare teams in regio 070/010 om klussen aan door te zetten. Kost niks om erop te staan. Mag ik je een korte demo sturen?`;
 
-function Field({
-  label,
-  name,
-  defaultValue,
-  type = "text",
-}: {
-  label: string;
-  name: string;
-  defaultValue?: string | null;
-  type?: string;
-}) {
+function Field({ label, name, defaultValue }: { label: string; name: string; defaultValue?: string | null }) {
   return (
     <div className="grid gap-1.5">
       <Label htmlFor={name}>{label}</Label>
-      <Input id={name} name={name} type={type} defaultValue={defaultValue ?? ""} />
+      <Input id={name} name={name} defaultValue={defaultValue ?? ""} />
     </div>
   );
 }
@@ -59,236 +32,90 @@ export default async function ProspectPage({ params }: PageProps<"/admin/prospec
   // Nummer bekend: WhatsApp direct openen; "ja" = alleen een chat op hun website.
   const waNumber = p.whatsapp && /^\d{8,}$/.test(p.whatsapp) ? p.whatsapp : null;
 
-  const timeline = [
-    { label: "Toegevoegd", at: p.createdAt },
-    { label: `💬 WhatsApp gestuurd${p.whatsappVariant ? ` (opening ${p.whatsappVariant})` : ""}`, at: p.whatsappSentAt },
-    { label: "↩️ Reageerde op WhatsApp", at: p.whatsappRepliedAt },
-    { label: "📤 Demo gemaild", at: p.demoSentAt },
-    { label: "📤 Demo gestuurd via WhatsApp", at: p.whatsappDemoAt },
-    { label: "👀 Demolink geopend", at: p.demoOpenedAt },
-    { label: "✅ Demo afgerond", at: p.demoCompletedAt },
-    { label: "🔥 Klikte op boeken", at: p.demoBookedAt },
-    { label: "📅 Klikte op adviesgesprek", at: p.meetingClickedAt },
-  ]
-    .filter((t): t is { label: string; at: Date } => !!t.at)
-    .sort((a, b) => a.at.getTime() - b.at.getTime());
-
-  const now = new Date();
-  const mails = [
-    p.reminderAt && {
-      label: p.reminderAt > now ? "Herinnering ingepland" : "Herinnering verstuurd",
-      at: p.reminderAt,
-    },
-    p.followUpAt && {
-      label: p.followUpAt > now ? "\u201cWat vond je ervan?\u201d ingepland" : "\u201cWat vond je ervan?\u201d verstuurd",
-      at: p.followUpAt,
-    },
-  ].filter((m): m is { label: string; at: Date } => !!m);
+  const messages = [
+    { title: "1. Opening", text: whatsappOpening(p.contactName), kind: "opening" as const },
+    { title: "2. Bij ja", text: `Top! Hier is hij: ${demoLinkFor(p)}`, kind: "demo" as const },
+    p.demoOpenedAt
+      ? { title: "3. Gekeken, geen reactie", text: "Hoi, wat vond je ervan? Zal ik je er even over bellen?" }
+      : { title: "3. Nog niet gekeken", text: "Hoi, is het nog gelukt om de demo te bekijken?" },
+  ];
 
   return (
-    <>
-      <Button asChild variant="ghost" size="sm" className="-ml-2 mb-2 text-muted-foreground">
+    <div className="mx-auto max-w-3xl space-y-4">
+      <Button asChild variant="ghost" size="sm" className="-ml-2 text-muted-foreground">
         <Link href="/admin">
-          <ArrowLeft /> Terug naar CRM
+          <ArrowLeft /> Terug
         </Link>
       </Button>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {p.companyName}
-            <CopyName id={p.id} name={p.companyName} />
-          </h1>
-          <StageBadge stage={p.stage} />
-        </div>
-        <ContactButtons
-          id={p.id}
-          phone={p.phone ?? p.mobile}
-          email={p.email}
-          sent={!!p.demoSentAt}
-          size="default"
-        />
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight">{p.companyName}</h1>
+        <StageBadge stage={p.stage} />
       </div>
+      <p className="text-sm text-muted-foreground">
+        {p.demoOpenedAt ? `👀 Demolink geopend: ${formatDateTime(p.demoOpenedAt)}` : "Demolink nog niet geopend."}
+        {p.rating != null && ` · ${p.rating.toLocaleString("nl-NL")}★ (${p.reviewCount ?? 0} reviews)`}
+        {p.placeId && (
+          <>
+            {" · "}
+            <a
+              href={`https://www.google.com/maps/place/?q=place_id:${p.placeId}`}
+              target="_blank"
+              rel="noopener"
+              className="text-primary underline"
+            >
+              Google Maps
+            </a>
+          </>
+        )}
+      </p>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <form action={updateAction} className="space-y-4 lg:col-span-2">
-          <input type="hidden" name="id" value={p.id} />
-          <Card>
-            <CardHeader>
-              <CardTitle>Fase en opvolging</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-1.5">
-                <Label htmlFor="stage">Fase</Label>
-                <select
-                  id="stage"
-                  name="stage"
-                  defaultValue={p.stage}
-                  className="h-9 rounded-md border bg-background px-3 text-sm"
-                >
-                  {STAGES.map((s) => (
-                    <option key={s.key} value={s.key}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <Field label="Reden afgevallen" name="lostReason" defaultValue={p.lostReason} />
-              <Field label="Volgende actie" name="nextAction" defaultValue={p.nextAction} />
-              <Field label="Op datum" name="nextActionOn" type="date" defaultValue={p.nextActionOn} />
-              <label className="flex items-center gap-2 text-sm sm:col-span-2">
-                <input type="checkbox" name="autoMailOff" defaultChecked={p.autoMailOff} className="size-4" />
-                Niet meer automatisch mailen (geplande opvolgmails worden geannuleerd)
-              </label>
-              <div className="grid gap-1.5 sm:col-span-2">
-                <Label htmlFor="notes">Notities</Label>
-                <Textarea
-                  id="notes"
-                  name="notes"
-                  rows={5}
-                  defaultValue={p.notes ?? ""}
-                  placeholder="Bijv. 24/10 gebeld met Peter, interesse, werkt met 3 wagens…"
-                />
-              </div>
-            </CardContent>
-          </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>WhatsApp</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <WhatsappMessages id={p.id} waNumber={waNumber} messages={messages} replied={!!p.whatsappRepliedAt} />
+        </CardContent>
+      </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Gegevens</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <Field label="Bedrijfsnaam" name="companyName" defaultValue={p.companyName} />
-              <Field label="Contactpersoon" name="contactName" defaultValue={p.contactName} />
-              <Field label="Telefoon" name="phone" defaultValue={p.phone} />
-              <Field label="Mobiel" name="mobile" defaultValue={p.mobile} />
-              <Field label="E-mail" name="email" type="email" defaultValue={p.email} />
-              <Field label="Website" name="website" defaultValue={p.website} />
-              <Field label="WhatsApp (nummer, of 'ja')" name="whatsapp" defaultValue={p.whatsapp} />
-              <Field label="Plaats" name="city" defaultValue={p.city} />
-              {(p.address || p.placeId) && (
-                <p className="text-sm text-muted-foreground sm:col-span-2">
-                  {p.address}
-                  {p.rating != null &&
-                    ` · ${p.rating.toLocaleString("nl-NL")}★${p.reviewCount ? ` (${p.reviewCount} reviews)` : ""}`}
-                  {p.placeId && (
-                    <>
-                      {" · "}
-                      <a
-                        href={`https://www.google.com/maps/place/?q=place_id:${p.placeId}`}
-                        target="_blank"
-                        rel="noopener"
-                        className="text-primary underline"
-                      >
-                        Bekijk op Google Maps
-                      </a>
-                    </>
-                  )}
-                </p>
-              )}
-            </CardContent>
-          </Card>
-
-          <Button type="submit">Opslaan</Button>
-        </form>
-
-        <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>WhatsApp</CardTitle>
-              <CardDescription>
-                {waNumber
-                  ? "Open WhatsApp met het openingsbericht, of kopieer en plak."
-                  : p.whatsapp
-                    ? "Ze hebben WhatsApp op hun website. Kopieer en plak het bericht daar."
-                    : "Kopieer en plak in het WhatsApp-gesprek."}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <WhatsappMessages
-                id={p.id}
-                waNumber={waNumber}
-                website={p.whatsapp ? p.website : null}
-                openings={WHATSAPP_OPENINGS}
-                replies={{
-                  A: `Dank je! ${appUrl()}/presentatie`,
-                  B: `Dank je! ${appUrl()}/presentatie`,
-                }}
-                // Geappt vóór de vergelijking van A en B: verder met het vervolg van A.
-                sentVariant={
-                  p.whatsappVariant === "A" || p.whatsappVariant === "B"
-                    ? p.whatsappVariant
-                    : p.whatsappSentAt
-                      ? "A"
-                      : null
-                }
-                replied={!!p.whatsappRepliedAt}
-              />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Eigen demolink</CardTitle>
-              <CardDescription>
-                Alleen via deze link ziet de CRM wat {p.companyName} met de demo doet.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <CopyBlock code={demoLinkFor(p)} />
-              <Button asChild variant="ghost" size="sm">
-                <a href={demoLinkFor(p)} target="_blank" rel="noopener">
-                  <ExternalLink /> Bekijk zoals zij het zien
-                </a>
-              </Button>
-              <p className="text-xs text-muted-foreground">
-                Zelf openen telt niet mee als &ldquo;geopend&rdquo; zolang je ingelogd bent als
-                beheerder.
-              </p>
-            </CardContent>
-          </Card>
-
-          {mails.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Automatische mails</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-2 text-sm">
-                  {mails.map((m) => (
-                    <li key={m.label} className="flex justify-between gap-3">
-                      <span>{m.label}</span>
-                      <span className="text-muted-foreground">{formatDateTime(m.at)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          )}
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Tijdlijn</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ol className="space-y-2 text-sm">
-                {timeline.map((t) => (
-                  <li key={t.label} className="flex justify-between gap-3">
-                    <span>{t.label}</span>
-                    <span className="text-muted-foreground">{formatDateTime(t.at)}</span>
-                  </li>
-                ))}
-              </ol>
-            </CardContent>
-          </Card>
-
-          <form action={deleteAction}>
+      <Card>
+        <CardHeader>
+          <CardTitle>Gegevens</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form action={updateAction} className="grid gap-4 sm:grid-cols-2">
             <input type="hidden" name="id" value={p.id} />
-            <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive">
-              Verwijderen
+            <div className="grid gap-1.5">
+              <Label htmlFor="stage">Status</Label>
+              <select id="stage" name="stage" defaultValue={p.stage} className="h-9 rounded-md border bg-background px-3 text-sm">
+                {STAGES.map((s) => (
+                  <option key={s.key} value={s.key}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Field label="Bedrijfsnaam" name="companyName" defaultValue={p.companyName} />
+            <Field label="06-nummer (WhatsApp)" name="whatsapp" defaultValue={p.whatsapp} />
+            <Field label="Voornaam contactpersoon" name="contactName" defaultValue={p.contactName} />
+            <Field label="Plaats" name="city" defaultValue={p.city} />
+            <div className="grid gap-1.5 sm:col-span-2">
+              <Label htmlFor="notes">Notities</Label>
+              <Textarea id="notes" name="notes" rows={4} defaultValue={p.notes ?? ""} />
+            </div>
+            <Button type="submit" className="sm:col-span-2">
+              Opslaan
             </Button>
           </form>
-        </div>
-      </div>
-    </>
+        </CardContent>
+      </Card>
+
+      <form action={deleteAction}>
+        <input type="hidden" name="id" value={p.id} />
+        <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive">
+          Verwijderen
+        </Button>
+      </form>
+    </div>
   );
 }
