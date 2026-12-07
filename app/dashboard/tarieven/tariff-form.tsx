@@ -430,6 +430,7 @@ function BaseTariffs({
           error={errors.moveFloorSurcharge}
         />
         <Field label="Verhuislift" name="liftFee" defaultValue={money(company.liftFeeCents)} hint="Ook automatisch bij etage 3+ zonder lift." error={errors.liftFee} />
+        <Field label="Toeslag piano" name="pianoFee" defaultValue={money(company.pianoFeeCents)} hint="Per piano of vleugel." error={errors.pianoFee} />
         <Field label="Slechte bereikbaarheid" name="truckAccess" defaultValue={money(company.truckAccessSurchargeCents)} hint="Wagen kan niet voor de deur." error={errors.truckAccess} />
         <Field label="Spoedtoeslag" name="rushSurcharge" defaultValue={money(company.rushSurchargeCents)} hint="Voorkeursdatum binnen 48 uur." error={errors.rushSurcharge} />
         <Field
@@ -590,6 +591,7 @@ function tariffsFromForm(company: Company, fd: FormData): Company {
     moveFloorSurchargeCents: cents("moveFloorSurcharge", company.moveFloorSurchargeCents),
     liftFeeCents: cents("liftFee", company.liftFeeCents),
     truckAccessSurchargeCents: cents("truckAccess", company.truckAccessSurchargeCents),
+    pianoFeeCents: cents("pianoFee", company.pianoFeeCents),
     rushSurchargeCents: cents("rushSurcharge", company.rushSurchargeCents),
     packingFeeCents: cents("packingFee", company.packingFeeCents),
     assemblyFeeCents: cents("assemblyFee", company.assemblyFeeCents),

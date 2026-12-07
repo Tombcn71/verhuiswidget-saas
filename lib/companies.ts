@@ -222,6 +222,7 @@ export type CompanySettingsInput = Partial<
     | "stairMinutesPerFloor"
     | "truckCapacityM3"
     | "truckAccessSurchargeCents"
+    | "pianoFeeCents"
     | "rushSurchargeCents"
     | "packingFeeCents"
     | "assemblyFeeCents"

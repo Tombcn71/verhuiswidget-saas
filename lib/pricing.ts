@@ -58,6 +58,7 @@ type MoveTariffFields = Pick<
   | "moveFloorSurchargeCents"
   | "liftFeeCents"
   | "truckAccessSurchargeCents"
+  | "pianoFeeCents"
   | "rushSurchargeCents"
   | "hourlyRatePerMoverCents"
   | "m3PerHourPerMover"
@@ -97,8 +98,13 @@ export function throughputPerMover(
 
 const fmtHours = (h: number) => h.toLocaleString("nl-NL", { maximumFractionDigits: 1 });
 
+/** Spullen passen nooit naadloos: een wagen gaat voor hooguit 85% vol. */
+export const VULLING = 0.85;
+
 /** Afronden naar boven op kwartier, half uur of heel uur. */
 function roundUpHours(hours: number, roundingMinutes: number): number {
+  // Een paar minuten boven een heel blok (bijv. 1 km rijden) telt niet als extra blok.
+  hours = Math.max(0, hours - 5 / 60);
   const step = [15, 30, 60].includes(roundingMinutes) ? roundingMinutes / 60 : 0.5;
   return Math.ceil(hours / step - 1e-9) * step;
 }
@@ -169,7 +175,7 @@ export function calculatePrice(
   const truckCapacity = Math.max(1, Math.round(Number(company.truckCapacityM3) || 40));
   // Past de inboedel niet in één wagen, dan komen er meer wagens tegelijk, elk
   // met een eigen ploeg (zoals verhuizers dat doen), i.p.v. heen-en-weer rijden.
-  const vans = Math.max(1, Math.ceil(billableVolume / truckCapacity));
+  const vans = Math.max(1, Math.ceil(billableVolume / (truckCapacity * VULLING)));
   const storageMonths = Math.max(0, Math.round(input.options.storageMonths ?? 0));
   const fromFloor = Math.max(0, Math.round(input.fromFloor ?? 0));
   const toFloor = Math.max(0, Math.round(input.toFloor ?? 0));
@@ -301,6 +307,17 @@ export function calculatePrice(
     lines.push({
       label: `Verhuislift (${lifts}×)`,
       amountCents: lifts * company.liftFeeCents,
+    });
+  }
+
+  // "Piano", "Vleugel" of "Digitale piano"; niet de pianokruk.
+  const pianos = input.inventory
+    .filter((i) => /\b(piano|vleugel)\b/i.test(i.name) && !/digita|elektri|kruk|bank/i.test(i.name))
+    .reduce((n, i) => n + i.quantity, 0);
+  if (pianos > 0 && company.pianoFeeCents > 0) {
+    lines.push({
+      label: pianos > 1 ? `Piano (${pianos}×)` : "Piano",
+      amountCents: pianos * company.pianoFeeCents,
     });
   }
 

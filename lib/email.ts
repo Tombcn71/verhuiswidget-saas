@@ -433,6 +433,8 @@ export async function sendMarketBookingEmails(input: {
   invoiceNumber: string | null;
   bookingUrl: string | null;
   leadUrl: string;
+  /** Iets waar de verhuizer vooraf rekening mee moet houden. */
+  warning?: string | null;
   /** Foto's van de klant, voor de verhuizersmail. */
   photoUrls?: string[];
   /** moverAI zelf: korte melding met de commissie. */
@@ -505,6 +507,7 @@ export async function sendMarketBookingEmails(input: {
              ${details}
            </table>
            ${planBlock}
+           ${input.warning ? `<p style="background:#fef3c7;border-radius:12px;padding:14px 18px;font-size:15px;font-weight:700">${esc(input.warning)}</p>` : ""}
            ${photoBlock(input.photoUrls)}
            <p style="font-size:14px">De klant betaalt jou ${formatEuroCents(input.totalCents)} op de verhuisdag, als het klaar is.</p>
            <div style="margin:20px 0">${brandButton(c, input.leadUrl, "Bekijk in je dashboard")}</div>`,

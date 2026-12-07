@@ -59,6 +59,7 @@ const schema = z.object({
   moveFloorSurcharge: euros,
   liftFee: euros,
   truckAccess: euros,
+  pianoFee: euros,
   rushSurcharge: euros,
   // Ontruimen — extra werkzaamheden
   clWallpaper: euros,
@@ -150,6 +151,7 @@ export async function updateTariffs(
     update.moveFloorSurchargeCents = toCents(d.moveFloorSurcharge ?? 0);
     update.liftFeeCents = toCents(d.liftFee ?? 0);
     update.truckAccessSurchargeCents = toCents(d.truckAccess ?? 0);
+    if (d.pianoFee !== undefined) update.pianoFeeCents = toCents(d.pianoFee);
     update.rushSurchargeCents = toCents(d.rushSurcharge ?? 0);
   }
 

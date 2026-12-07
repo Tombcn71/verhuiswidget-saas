@@ -171,6 +171,7 @@ export const companies = pgTable("companies", {
     .notNull()
     .default(0), // per verdieping (zonder lift), per adres
   liftFeeCents: integer("lift_fee_cents").notNull().default(15000), // verhuislift per adres
+  pianoFeeCents: integer("piano_fee_cents").notNull().default(15000), // toeslag per piano
   truckAccessSurchargeCents: integer("truck_access_surcharge_cents")
     .notNull()
     .default(7500), // wagen kan niet voor de deur

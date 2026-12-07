@@ -365,6 +365,7 @@ export async function POST(request: Request) {
       invoiceNumber,
       bookingUrl: bookingUrl(lead),
       leadUrl: `${appUrl()}/dashboard/leads/${lead.id}`,
+      warning: inventory.some((i) => /piano|vleugel/i.test(i.name)) ? "Let op: piano. Overleg dit met de klant." : null,
       photoUrls: parsed.photoUrls,
       admin: {
         to: adminEmails(),

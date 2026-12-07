@@ -63,11 +63,6 @@ export default async function LeadDetailPage({
   const streetAccessible = isClearance ? cl?.streetAccessible : md.streetAccessible;
   const yesNo = (b: boolean | undefined) => (b === undefined ? "—" : b ? "Ja" : "Nee");
 
-  const billableVolume = Math.max(1, Math.ceil(Number(lead.totalVolumeM3)));
-  const estimatedVans = Math.max(
-    1,
-    Math.ceil(billableVolume / (company.truckCapacityM3 || 40)),
-  );
 
   // Boeking via moverAI: de klant heeft al geboekt, dus geen verkoopstatussen.
   const markt = lead.source === "markt";
@@ -87,7 +82,6 @@ export default async function LeadDetailPage({
     [markt ? "Verhuisdatum" : "Voorkeursdatum", formatDate(lead.moveDate)],
     ...(isClearance ? [] : ([["Afstand", `${Math.round(Number(lead.distanceKm))} km`]] as Array<[string, string]>)),
     ["Totaal volume", `${Number(lead.totalVolumeM3).toFixed(1)} m³`],
-    ["Aantal wagens", `${estimatedVans}× (wagen van ${company.truckCapacityM3} m³)`],
     [markt ? "Geboekt op" : "Aangevraagd op", formatDateTime(lead.createdAt)],
   ];
 

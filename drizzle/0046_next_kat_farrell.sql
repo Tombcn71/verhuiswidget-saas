@@ -1,0 +1,1 @@
+ALTER TABLE "companies" ADD COLUMN "piano_fee_cents" integer DEFAULT 15000 NOT NULL;
