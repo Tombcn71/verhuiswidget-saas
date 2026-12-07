@@ -486,10 +486,16 @@ export async function sendMarketBookingEmails(input: {
         from: sender("moverAI", "aanvragen") ?? `moverAI <${from}>`,
         to: c.email,
         replyTo: input.customer.email,
-        subject: `Nieuwe boeking: ${input.customer.name}, ${formatEuroCents(input.totalCents)}`,
+        subject: `Nieuwe boeking, bel direct: ${input.customer.name}, ${formatEuroCents(input.totalCents)}`,
         html: baseLayout(
           c,
           `<h1 style="font-size:20px">Nieuwe boeking via moverAI</h1>
+           ${
+             input.customer.phone
+               ? `<p style="font-size:16px;font-weight:700;margin:16px 0 8px">Bel de klant direct om de afspraak te bevestigen.</p>
+                  <p style="margin:0 0 20px"><a href="tel:${esc(input.customer.phone.replace(/[^\d+]/g, ""))}" style="display:inline-block;background:#1f9d55;color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 24px;border-radius:999px">Bel ${esc(input.customer.phone)}</a></p>`
+               : ""
+           }
            <table style="font-size:14px;margin:16px 0;border-collapse:collapse">
              ${row("Klant", esc(input.customer.name))}
              ${row("E-mail", esc(input.customer.email))}
@@ -497,7 +503,7 @@ export async function sendMarketBookingEmails(input: {
              ${details}
            </table>
            ${planBlock}
-           <p style="font-size:14px">Neem contact op met de klant om de afspraak door te nemen. De klant betaalt jou ${formatEuroCents(input.totalCents)} op de verhuisdag, als het klaar is.</p>
+           <p style="font-size:14px">De klant betaalt jou ${formatEuroCents(input.totalCents)} op de verhuisdag, als het klaar is.</p>
            <div style="margin:20px 0">${brandButton(c, input.leadUrl, "Bekijk in je dashboard")}</div>`,
         ),
       }),

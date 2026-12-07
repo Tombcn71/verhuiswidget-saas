@@ -133,7 +133,7 @@ async function BookingsList({ company }: { company: Company }) {
                         {lead.totalCents > 0 ? formatEuroCents(lead.totalCents) : "Geen prijs"}
                       </TableCell>
                       <TableCell className="pr-6 text-right">
-                        <StatusBadge status={lead.status} />
+                        <StatusBadge status={lead.status} source={lead.source} />
                       </TableCell>
                     </TableRow>
                   ),

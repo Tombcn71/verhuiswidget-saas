@@ -10,10 +10,11 @@ const STYLE: Record<string, string> = {
 };
 
 /** Status van een lead als gekleurd label. */
-export function StatusBadge({ status }: { status: string }) {
+export function StatusBadge({ status, source }: { status: string; source?: string }) {
+  const marktLabel: Record<string, string> = { akkoord: "geboekt", gewonnen: "uitgevoerd", verloren: "geannuleerd" };
   return (
     <Badge variant="outline" className={cn("capitalize", STYLE[status])}>
-      {status === "akkoord" ? "klant akkoord" : status}
+      {(source === "markt" && marktLabel[status]) || (status === "akkoord" ? "klant akkoord" : status)}
     </Badge>
   );
 }

@@ -114,7 +114,7 @@ export default async function DashboardOverviewPage() {
                         {locked ? "—" : lead.totalCents > 0 ? formatEuroCents(lead.totalCents) : "Geen prijs"}
                       </TableCell>
                       <TableCell className="text-right">
-                        <StatusBadge status={lead.status} />
+                        <StatusBadge status={lead.status} source={lead.source} />
                       </TableCell>
                     </TableRow>
                   );

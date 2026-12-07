@@ -6,7 +6,7 @@ import { LEAD_SOURCE_LABEL, getLeadForCompany, normalizeLeadSource } from "@/lib
 import { formatEuroCents, formatDate, formatDateTime } from "@/lib/format";
 import { isLeadLocked } from "@/lib/plans";
 import { planningRows } from "@/lib/planning";
-import { ArrowLeft, FileText, Lock, PartyPopper } from "lucide-react";
+import { ArrowLeft, FileText, Lock, PartyPopper, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -69,6 +69,9 @@ export default async function LeadDetailPage({
     Math.ceil(billableVolume / (company.truckCapacityM3 || 40)),
   );
 
+  // Boeking via moverAI: de klant heeft al geboekt, dus geen verkoopstatussen.
+  const markt = lead.source === "markt";
+
   const rows: Array<[string, string]> = [
     ["E-mail", lead.customerEmail],
     ["Telefoon", lead.customerPhone ?? "—"],
@@ -81,11 +84,11 @@ export default async function LeadDetailPage({
     ...(roomCount ? ([["Aantal kamers", String(roomCount)]] as Array<[string, string]>) : []),
     ["Lift aanwezig", yesNo(hasElevator)],
     ["Bereikbaar voor de wagen", yesNo(streetAccessible)],
-    ["Voorkeursdatum", formatDate(lead.moveDate)],
+    [markt ? "Verhuisdatum" : "Voorkeursdatum", formatDate(lead.moveDate)],
     ...(isClearance ? [] : ([["Afstand", `${Math.round(Number(lead.distanceKm))} km`]] as Array<[string, string]>)),
     ["Totaal volume", `${Number(lead.totalVolumeM3).toFixed(1)} m³`],
     ["Aantal wagens", `${estimatedVans}× (wagen van ${company.truckCapacityM3} m³)`],
-    ["Aangevraagd op", formatDateTime(lead.createdAt)],
+    [markt ? "Geboekt op" : "Aangevraagd op", formatDateTime(lead.createdAt)],
   ];
 
   const options = lead.options ?? {};
@@ -109,8 +112,45 @@ export default async function LeadDetailPage({
       </div>
       <PageHeader
         title={lead.customerName}
-        description={`${lead.moveType === "ontruiming" ? "Ontruiming" : "Verhuizing"} · geboekt op ${formatDateTime(lead.createdAt)}`}
+        description={
+          markt
+            ? `${lead.status === "verloren" ? "Geannuleerd" : lead.status === "gewonnen" ? "Uitgevoerd" : "Geboekt"} · verhuisdatum ${lead.moveDate ? formatDate(lead.moveDate) : "in overleg"}`
+            : `${lead.moveType === "ontruiming" ? "Ontruiming" : "Verhuizing"} · geboekt op ${formatDateTime(lead.createdAt)}`
+        }
         action={
+          markt ? (
+            <div className="flex flex-wrap items-start gap-2">
+              {lead.customerPhone && lead.status !== "verloren" && (
+                <Button asChild>
+                  <a href={`tel:${lead.customerPhone.replace(/[^\d+]/g, "")}`}>
+                    <Phone /> Bel de klant
+                  </a>
+                </Button>
+              )}
+              <form action={setLeadStatus} className="flex flex-wrap items-start gap-2">
+                <input type="hidden" name="leadId" value={lead.id} />
+                {lead.status === "gewonnen" || lead.status === "verloren" ? (
+                  <Button name="status" value="akkoord" variant="outline">
+                    Terug naar geboekt
+                  </Button>
+                ) : (
+                  <>
+                    <Button name="status" value="gewonnen" variant="outline">
+                      Uitgevoerd
+                    </Button>
+                    <details>
+                      <summary className="cursor-pointer list-none px-3 py-2 text-sm text-muted-foreground underline">
+                        Annuleren
+                      </summary>
+                      <Button name="status" value="verloren" variant="destructive" size="sm">
+                        Ja, boeking annuleren
+                      </Button>
+                    </details>
+                  </>
+                )}
+              </form>
+            </div>
+          ) : (
           <form action={setLeadStatus} className="flex flex-wrap items-center gap-1.5">
             <input type="hidden" name="leadId" value={lead.id} />
             {STATUSES.map((s) => (
@@ -126,10 +166,11 @@ export default async function LeadDetailPage({
               </Button>
             ))}
           </form>
+          )
         }
       />
 
-      {lead.acceptedAt && (
+      {!markt && lead.acceptedAt && (
         <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900">
           <PartyPopper className="size-4 shrink-0" />
           <span>
