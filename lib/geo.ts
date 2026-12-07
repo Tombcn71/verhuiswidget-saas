@@ -74,8 +74,9 @@ export async function drivingDistanceKm(a: GeoPoint, b: GeoPoint): Promise<numbe
     const data = (await res.json()) as {
       features?: { properties?: { summary?: { distance?: number } } }[];
     };
-    const meters = data.features?.[0]?.properties?.summary?.distance;
-    return typeof meters === "number" ? Math.round(meters / 1000) : null;
+    const summary = data.features?.[0]?.properties?.summary;
+    // Buren: de route is 0 m (soms zonder afstand); minimaal 1 km, anders moet de klant zelf typen.
+    return summary ? Math.max(1, Math.round((summary.distance ?? 0) / 1000)) : null;
   } catch {
     return null;
   }

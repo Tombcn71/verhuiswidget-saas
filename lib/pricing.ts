@@ -83,7 +83,7 @@ type MoveTariffFields = Pick<
 /** Gemiddelde rijsnelheid van een verhuiswagen voor de reistijd. */
 export const DRIVE_KMH = 45;
 
-/** m³ per verhuizer per uur uit het tempo ("30 m³ in 5,5 uur met 3 man"). */
+/** m³ per verhuizer per uur uit het tempo ("30 m³ in 4 uur met 3 man"). */
 export function throughputPerMover(
   company: Pick<Company, "tempoM3" | "tempoHours" | "tempoMovers" | "m3PerHourPerMover">,
 ): number {

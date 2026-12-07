@@ -365,6 +365,7 @@ export async function POST(request: Request) {
       invoiceNumber,
       bookingUrl: bookingUrl(lead),
       leadUrl: `${appUrl()}/dashboard/leads/${lead.id}`,
+      photoUrls: parsed.photoUrls,
       admin: {
         to: adminEmails(),
         commissionCents: commissionCents(price.totalCents),

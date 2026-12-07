@@ -1799,8 +1799,8 @@ export function MoveFlow({
         <div className="mt-2 grid grid-cols-2 gap-3">
           {(
             [
-              { key: "huis", label: "Huis", Icon: Home },
               { key: "appartement", label: "Appartement", Icon: Building },
+              { key: "huis", label: "Huis", Icon: Home },
             ] as const
           ).map(({ key, label, Icon }) => (
             <button

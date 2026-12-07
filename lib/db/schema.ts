@@ -143,10 +143,10 @@ export const companies = pgTable("companies", {
     .notNull()
     .default("1.8"), // laadsnelheid: m³ per verhuizer per uur
   truckCapacityM3: integer("truck_capacity_m3").notNull().default(40), // laadvermogen wagen; bepaalt aantal ritten
-  // Tempo zoals de verhuizer het zegt: "30 m³ in 5,5 uur werk met 3 man" (zonder
+  // Tempo zoals de verhuizer het zegt: "30 m³ in 4 uur werk met 3 man" (zonder
   // rijden). m3PerHourPerMover hierboven wordt hieruit afgeleid bij opslaan.
   tempoM3: numeric("tempo_m3", { precision: 6, scale: 1 }).notNull().default("30"),
-  tempoHours: numeric("tempo_hours", { precision: 4, scale: 1 }).notNull().default("5.5"),
+  tempoHours: numeric("tempo_hours", { precision: 4, scale: 1 }).notNull().default("4"),
   tempoMovers: integer("tempo_movers").notNull().default(3),
   // Ploeg per volume: t/m crewTwoMaxM3 2 man, t/m crewThreeMaxM3 3 man, daarboven 4.
   crewTwoMaxM3: integer("crew_two_max_m3").notNull().default(15),

@@ -433,6 +433,8 @@ export async function sendMarketBookingEmails(input: {
   invoiceNumber: string | null;
   bookingUrl: string | null;
   leadUrl: string;
+  /** Foto's van de klant, voor de verhuizersmail. */
+  photoUrls?: string[];
   /** moverAI zelf: korte melding met de commissie. */
   admin?: { to: string[]; commissionCents: number; url: string };
 }): Promise<{ sent: boolean }> {
@@ -503,6 +505,7 @@ export async function sendMarketBookingEmails(input: {
              ${details}
            </table>
            ${planBlock}
+           ${photoBlock(input.photoUrls)}
            <p style="font-size:14px">De klant betaalt jou ${formatEuroCents(input.totalCents)} op de verhuisdag, als het klaar is.</p>
            <div style="margin:20px 0">${brandButton(c, input.leadUrl, "Bekijk in je dashboard")}</div>`,
         ),

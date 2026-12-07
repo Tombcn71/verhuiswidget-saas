@@ -1,0 +1,1 @@
+ALTER TABLE "companies" ALTER COLUMN "tempo_hours" SET DEFAULT '4';

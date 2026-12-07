@@ -316,6 +316,13 @@
       "when": 1796116860827,
       "tag": "0044_freezing_rogue",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796680950441,
+      "tag": "0045_neat_earthquake",
+      "breakpoints": true
     }
   ]
 }

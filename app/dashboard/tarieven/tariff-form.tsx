@@ -167,7 +167,7 @@ type PricingMode = "uur" | "m3";
 const selectCls =
   "h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
-/** Klein getalveld zonder label, voor in een zin ("30 m³ in 5,5 uur met 3 man"). */
+/** Klein getalveld zonder label, voor in een zin ("30 m³ in 4 uur met 3 man"). */
 function Mini({
   name,
   defaultValue,
