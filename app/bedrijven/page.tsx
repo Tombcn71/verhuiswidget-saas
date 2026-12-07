@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BadgeEuro, Check, Clock, Keyboard, Monitor } from "lucide-react";
+import { PlanDemoButton } from "@/app/_components/plan-demo-button";
 import { LogoMark } from "@/app/_components/logo";
 import { DemoSpeler } from "./demo-speler";
 
@@ -45,12 +46,14 @@ export default function ZakelijkPage() {
             <Link href="/inloggen" className="px-3 py-2 text-sm font-medium hover:text-[#1f9d55]">
               Inloggen
             </Link>
-            <Link
-              href="/registreren"
-              className="rounded-xl bg-[#1f9d55] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#17803f]"
+            <PlanDemoButton
+              href={process.env.CALENDLY_URL ?? null}
+              from="bedrijven header"
+              className="rounded-xl bg-[#1f9d55] px-4 py-2 text-sm hover:bg-[#17803f]"
             >
-              Aanmelden
-            </Link>
+              <span className="sm:hidden">Adviesgesprek</span>
+              <span className="hidden sm:inline">Vrijblijvend adviesgesprek</span>
+            </PlanDemoButton>
           </nav>
         </div>
       </header>
@@ -67,12 +70,13 @@ export default function ZakelijkPage() {
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <DemoSpeler calendlyUrl={process.env.CALENDLY_URL ?? null} from="bedrijven kop" />
-              <Link
-                href="/registreren"
-                className="inline-flex h-14 items-center gap-2 rounded-xl bg-[#1f9d55] px-6 text-lg font-semibold text-white transition hover:bg-[#17803f]"
+              <PlanDemoButton
+                href={process.env.CALENDLY_URL ?? null}
+                from="bedrijven knop"
+                className="inline-flex h-14 items-center rounded-xl bg-[#1f9d55] px-6 text-lg hover:bg-[#17803f]"
               >
-                Aanmelden <ArrowRight className="size-5" />
-              </Link>
+                Vrijblijvend adviesgesprek
+              </PlanDemoButton>
             </div>
           </div>
         </section>

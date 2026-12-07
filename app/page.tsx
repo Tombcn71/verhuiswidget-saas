@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { Rocket } from "lucide-react";
 import { auth } from "@clerk/nextjs/server";
 import { SignOutButton } from "@clerk/nextjs";
-import { Camera, CalendarCheck, Clock } from "lucide-react";
 import handImage from "@/public/hand-groen.jpg";
 import stelSleutel from "@/public/stel-sleutel.jpg";
 import stelDozen from "@/public/stel-dozen.jpg";
 import stelBanner from "@/public/stel-banner.jpg";
+import tomImage from "@/public/tom.jpg";
 import { LogoMark } from "@/app/_components/logo";
 import { CardStack } from "./nieuw/card-stack";
 import { TextSlider } from "./nieuw/text-slider";
-import { RouteForm } from "./nieuw/route-form";
 
 // Homepage voor klanten (marketplace). De pagina voor bedrijven staat op /bedrijven.
 export const metadata: Metadata = {
@@ -23,10 +23,10 @@ export const metadata: Metadata = {
 // Frisgroen voor de klantensite; de software voor verhuizers blijft blauw.
 const GROEN = "text-[#1f9d55]";
 
-const PUNTEN = [
-  { Icon: Clock, title: "Geen dagen wachten", text: "Normaal wacht je dagen op offertes, de een na de ander. Hier zie je meteen je prijs." },
-  { Icon: Camera, title: "Een paar foto's", text: "Geen voorinspectie en geen afspraken. Je maakt zelf een paar foto's." },
-  { Icon: CalendarCheck, title: "Meteen boeken", text: "Vergelijk verhuizers en boek direct." },
+const RESULTATEN = [
+  "Direct minder CO₂-uitstoot door minder taxatieritten",
+  "Geen dagen wachten, maar binnen 5 minuten boeken",
+  "Minder kosten voor verhuizers, dus een eerlijkere prijs voor jou",
 ];
 
 export default async function HomePage() {
@@ -74,16 +74,25 @@ export default async function HomePage() {
         <section className="bg-linear-to-b from-[#ecf8f1] to-background">
           <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-12 px-6 py-12 sm:py-20 lg:grid-cols-2 lg:gap-16">
             <div>
+              <p className="ai-glans relative mb-5 inline-flex items-center gap-2 overflow-hidden rounded-xl bg-[#1f9d55] px-5 py-2.5 text-sm font-semibold text-white sm:text-base">
+                <Rocket className="size-4 shrink-0 sm:size-5" aria-hidden="true" />
+                Binnenkort in Den Haag en Rotterdam
+              </p>
               <h1 className="text-5xl font-bold tracking-tight sm:text-6xl">
                 De nieuwe manier van <span className={GROEN}>verhuizen.</span>
               </h1>
               <p className="mt-5 text-lg text-muted-foreground">
                 Niet wachten op offertes, geen huisbezoek meer nodig.
                 <br />
-                Een paar foto&apos;s, meteen je prijs, en je boekt direct.
+                Binnenkort: een paar foto&apos;s, meteen je prijs, en je boekt direct.
               </p>
 
-              <RouteForm />
+              <p className="mt-8 text-lg font-medium">
+                Ben je verhuizer?{" "}
+                <Link href="/bedrijven" className={`font-semibold underline ${GROEN}`}>
+                  Doe vanaf de start mee
+                </Link>
+              </p>
             </div>
 
             <CardStack
@@ -109,7 +118,7 @@ export default async function HomePage() {
               ]}
             />
           </div>
-          {/* Brede foto met tekst, daaronder de drie voordelen als kaarten. */}
+          {/* Brede foto met tekst, daaronder de missie en de oprichter. */}
           <div className="mx-auto w-full max-w-6xl px-6 pt-14 pb-16">
             <div className="relative overflow-hidden rounded-3xl">
               <Image
@@ -124,24 +133,54 @@ export default async function HomePage() {
                 <p className="text-xs font-semibold tracking-[0.2em] uppercase text-white/80">Waarom moverAI</p>
                 <h2 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Verhuizen, opnieuw uitgevonden.</h2>
                 <p className="mt-4 text-lg text-white/90">
-                  Geen eindeloze telefoontjes, niemand die eerst komt kijken en geen offertes waar je dagen op wacht. Een paar foto&apos;s en je verhuizing is geregeld.
+                  Minder onnodige ritten voor verhuizers, minder uitstoot voor het milieu en een eerlijkere prijs voor jou.
                 </p>
               </div>
             </div>
 
-            <div className="mt-6 grid gap-4 sm:grid-cols-3">
-              {PUNTEN.map((p) => (
-                <div key={p.title} className="rounded-2xl border bg-background p-6">
-                  <div className="flex items-center gap-3">
-                    <span className="inline-flex rounded-xl bg-[#ecf8f1] p-2.5 text-[#1f9d55]">
-                      <p.Icon className="size-5" />
-                    </span>
-                    <h3 className="text-lg font-bold">{p.title}</h3>
-                  </div>
-                  <p className="mt-3 text-muted-foreground">{p.text}</p>
-                </div>
-              ))}
-            </div>
+            <article className="mx-auto mt-14 max-w-2xl space-y-5 text-lg text-muted-foreground">
+              <p className={`text-xs font-semibold tracking-[0.2em] uppercase ${GROEN}`}>Onze missie</p>
+              <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+                Tienduizenden onnodige autoritten schrappen.
+              </h2>
+              <p>
+                Elk jaar verhuizen ruim 1,75 miljoen Nederlanders (CBS), waaronder circa 200.000 huishoudens met een
+                verhuisbedrijf. Vaak rijden verhuizers eerst langs om de inboedel op te nemen — wie drie offertes vraagt,
+                laat drie busjes voorrijden terwijl er maar één de klus krijgt. Dat levert tienduizenden onnodige ritten
+                en tonnen vermijdbare CO₂-uitstoot op, nog vóór de eerste verhuisdoos wordt getild.
+              </p>
+              <p>
+                Met moverAI is dat vooraf rijden verleden tijd. Je maakt een paar foto&apos;s, de AI berekent het volume
+                in m³ en koppelt direct prijzen van verhuizers.
+              </p>
+              <ul className="space-y-3 text-foreground">
+                {RESULTATEN.map((r) => (
+                  <li key={r} className="flex gap-3">
+                    <span className={GROEN}>→</span>
+                    <span>{r}</span>
+                  </li>
+                ))}
+              </ul>
+              <p>
+                Verduurzamen begint niet pas bij de elektrische verhuiswagen, maar bij het schrappen van ritten die
+                helemaal niet gereden hoeven te worden.
+              </p>
+              <p>
+                Ben je verhuizer en wil je aanvragen zonder vooraf op pad te hoeven?{" "}
+                <Link href="/bedrijven" className={`font-semibold underline ${GROEN}`}>
+                  Bekijk de pagina voor bedrijven
+                </Link>
+                .
+              </p>
+            </article>
+
+            <figure className="mx-auto mt-12 flex max-w-2xl flex-col items-center gap-5 border-t pt-10 text-center">
+              <Image src={tomImage} alt="Tom, oprichter van moverAI" sizes="8rem" className="size-32 rounded-full object-cover" />
+              <blockquote className="text-xl font-medium">
+                &ldquo;Ik ben Tom, oprichter van moverAI. Verduurzamen begint bij het schrappen van ritten die helemaal
+                niet gereden hoeven te worden.&rdquo;
+              </blockquote>
+            </figure>
           </div>
         </section>
       </main>
