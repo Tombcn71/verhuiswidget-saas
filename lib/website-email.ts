@@ -67,7 +67,8 @@ export async function scanWebsite(website: string): Promise<SiteScan> {
   let calculator = false;
   let email: string | null = null;
   let whatsapp: string | null = null;
-  for (const path of ["", "/contact", "/offerte", "/offerte-aanvragen", "/prijzen", "/configurator"]) {
+  // Alleen de homepage: snel genoeg om tijdens het ophalen te doen.
+  for (const path of [""]) {
     const html = await fetchHtml(new URL(path || base.pathname, base).toString());
     if (!html) continue;
     if (heeftOnlineOfferte(html)) calculator = true;
