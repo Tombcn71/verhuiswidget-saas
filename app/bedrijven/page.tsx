@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BadgeEuro, Check, Clock, Keyboard, Monitor } from "lucide-react";
-import { PlanDemoButton } from "@/app/_components/plan-demo-button";
 import { LogoMark } from "@/app/_components/logo";
-import { DemoSpeler } from "./demo-speler";
+import { AgendaKnop, AgendaScherm, DemoSpeler } from "./demo-speler";
 
 // Pagina voor bedrijven: klussen via de marketplace. De software staat op /software.
 export const metadata: Metadata = {
@@ -46,14 +45,13 @@ export default function ZakelijkPage() {
             <Link href="/inloggen" className="px-3 py-2 text-sm font-medium hover:text-[#1f9d55]">
               Inloggen
             </Link>
-            <PlanDemoButton
-              href={process.env.CALENDLY_URL ?? null}
+            <AgendaKnop
               from="bedrijven header"
-              className="rounded-xl bg-[#1f9d55] px-4 py-2 text-sm hover:bg-[#17803f]"
+              className="rounded-xl bg-[#1f9d55] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#17803f]"
             >
               <span className="sm:hidden">Adviesgesprek</span>
               <span className="hidden sm:inline">Vrijblijvend adviesgesprek</span>
-            </PlanDemoButton>
+            </AgendaKnop>
           </nav>
         </div>
       </header>
@@ -70,13 +68,12 @@ export default function ZakelijkPage() {
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <DemoSpeler calendlyUrl={process.env.CALENDLY_URL ?? null} from="bedrijven kop" />
-              <PlanDemoButton
-                href={process.env.CALENDLY_URL ?? null}
+              <AgendaKnop
                 from="bedrijven knop"
-                className="inline-flex h-14 items-center rounded-xl bg-[#1f9d55] px-6 text-lg hover:bg-[#17803f]"
+                className="inline-flex h-14 items-center rounded-xl bg-[#1f9d55] px-6 text-lg font-semibold text-white transition hover:bg-[#17803f]"
               >
                 Vrijblijvend adviesgesprek
-              </PlanDemoButton>
+              </AgendaKnop>
             </div>
           </div>
         </section>
@@ -124,6 +121,8 @@ export default function ZakelijkPage() {
           </Link>
         </section>
       </main>
+
+      <AgendaScherm calendlyUrl={process.env.CALENDLY_URL ?? null} from="bedrijven agenda" />
 
       <footer className="border-t">
         <div className="mx-auto w-full max-w-6xl px-6 py-8 text-sm text-muted-foreground">

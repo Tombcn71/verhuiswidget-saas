@@ -9,7 +9,7 @@ import stelSleutel from "@/public/stel-sleutel.jpg";
 import stelDozen from "@/public/stel-dozen.jpg";
 import stelBanner from "@/public/stel-banner.jpg";
 import tomImage from "@/public/tom.jpg";
-import { PlanDemoButton } from "@/app/_components/plan-demo-button";
+import { AgendaKnop, AgendaScherm } from "@/app/bedrijven/demo-speler";
 import { LogoMark } from "@/app/_components/logo";
 import { CardStack } from "./nieuw/card-stack";
 import { TextSlider } from "./nieuw/text-slider";
@@ -182,18 +182,19 @@ export default async function HomePage() {
                   &ldquo;Ik ben Tom, oprichter van moverAI. Verduurzamen begint bij het schrappen van ritten die helemaal
                   niet gereden hoeven te worden.&rdquo;
                 </blockquote>
-                <PlanDemoButton
-                  href={process.env.CALENDLY_URL ?? null}
+                <AgendaKnop
                   from="home tom"
-                  className="mt-4 bg-[#1f9d55] hover:bg-[#17803f]"
+                  className="mt-4 rounded-full bg-[#1f9d55] px-6 py-3 font-semibold text-white shadow-sm transition hover:bg-[#17803f]"
                 >
                   Plan een adviesgesprek
-                </PlanDemoButton>
+                </AgendaKnop>
               </div>
             </figure>
           </div>
         </section>
       </main>
+
+      <AgendaScherm calendlyUrl={process.env.CALENDLY_URL ?? null} from="home agenda" />
 
       <footer className="border-t">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-6 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
