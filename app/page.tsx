@@ -177,7 +177,7 @@ export default async function HomePage() {
 
             <figure className="mx-auto mt-12 flex max-w-3xl flex-col items-center gap-6 border-t pt-10 text-center sm:flex-row sm:gap-6 sm:text-left">
               <Image src={tomImage} alt="Tom, oprichter van moverAI" sizes="7rem" className="size-28 shrink-0 rounded-full object-cover shadow-lg" />
-              <div>
+              <div className="sm:pt-8">
                 <blockquote className="text-lg leading-relaxed">
                   &ldquo;Ik ben Tom, oprichter van moverAI. Verduurzamen begint bij het schrappen van ritten die helemaal
                   niet gereden hoeven te worden.&rdquo;
@@ -185,7 +185,7 @@ export default async function HomePage() {
                 <PlanDemoButton
                   href={process.env.CALENDLY_URL ?? null}
                   from="home tom"
-                  className="mt-5 bg-[#1f9d55] hover:bg-[#17803f]"
+                  className="mt-4 bg-[#1f9d55] hover:bg-[#17803f]"
                 >
                   Plan een adviesgesprek
                 </PlanDemoButton>
