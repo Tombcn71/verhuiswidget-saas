@@ -9,6 +9,7 @@ import stelSleutel from "@/public/stel-sleutel.jpg";
 import stelDozen from "@/public/stel-dozen.jpg";
 import stelBanner from "@/public/stel-banner.jpg";
 import tomImage from "@/public/tom.jpg";
+import { PlanDemoButton } from "@/app/_components/plan-demo-button";
 import { LogoMark } from "@/app/_components/logo";
 import { CardStack } from "./nieuw/card-stack";
 import { TextSlider } from "./nieuw/text-slider";
@@ -174,12 +175,21 @@ export default async function HomePage() {
               </p>
             </article>
 
-            <figure className="mx-auto mt-12 flex max-w-2xl flex-col items-center gap-5 border-t pt-10 text-center">
-              <Image src={tomImage} alt="Tom, oprichter van moverAI" sizes="8rem" className="size-32 rounded-full object-cover" />
-              <blockquote className="text-xl font-medium">
-                &ldquo;Ik ben Tom, oprichter van moverAI. Verduurzamen begint bij het schrappen van ritten die helemaal
-                niet gereden hoeven te worden.&rdquo;
-              </blockquote>
+            <figure className="mx-auto mt-12 flex max-w-3xl flex-col items-center gap-6 border-t pt-10 text-center sm:flex-row sm:gap-6 sm:text-left">
+              <Image src={tomImage} alt="Tom, oprichter van moverAI" sizes="7rem" className="size-28 shrink-0 rounded-full object-cover shadow-lg" />
+              <div>
+                <blockquote className="text-lg leading-relaxed">
+                  &ldquo;Ik ben Tom, oprichter van moverAI. Verduurzamen begint bij het schrappen van ritten die helemaal
+                  niet gereden hoeven te worden.&rdquo;
+                </blockquote>
+                <PlanDemoButton
+                  href={process.env.CALENDLY_URL ?? null}
+                  from="home tom"
+                  className="mt-5 bg-[#1f9d55] hover:bg-[#17803f]"
+                >
+                  Plan een adviesgesprek
+                </PlanDemoButton>
+              </div>
             </figure>
           </div>
         </section>
