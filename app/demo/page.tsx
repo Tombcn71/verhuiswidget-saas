@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   description: "Bekijk in 40 seconden hoe een klant bij jou boekt via moverAI.",
   openGraph: {
     title: "Klussen in plaats van leads",
+    images: [{ url: "/demo/moverai-demo-og.jpg", width: 1200, height: 630 }],
     description: "Bekijk in 40 seconden hoe een klant bij jou boekt via moverAI.",
   },
 };

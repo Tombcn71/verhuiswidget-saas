@@ -15,6 +15,11 @@ export const metadata: Metadata = {
   title: { absolute: "moverAI: bekijk de demo" },
   description: "Bekijk hoe een klant bij jou boekt via moverAI.",
   robots: { index: false },
+  openGraph: {
+    title: "Klussen in plaats van leads",
+    description: "Bekijk hoe een klant bij jou boekt via moverAI.",
+    images: [{ url: "/demo/moverai-demo-og.jpg", width: 1200, height: 630 }],
+  },
 };
 
 /**
