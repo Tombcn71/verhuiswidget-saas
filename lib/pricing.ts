@@ -12,6 +12,8 @@ export type MovePlanning = {
   vans: number;
   truckM3: number;
   moversPerVan: number;
+  /** Totale ploeg; oudere boekingen hebben alleen moversPerVan. */
+  movers?: number;
   /** Uren op de offerte (afgerond, minimaal het minimum). */
   hours: number;
   workHours: number;
@@ -173,8 +175,7 @@ export function calculatePrice(
   const billableVolume = Math.max(1, Math.ceil(volume));
   const km = Math.max(0, Math.round(input.distanceKm));
   const truckCapacity = Math.max(1, Math.round(Number(company.truckCapacityM3) || 40));
-  // Past de inboedel niet in één wagen, dan komen er meer wagens tegelijk, elk
-  // met een eigen ploeg (zoals verhuizers dat doen), i.p.v. heen-en-weer rijden.
+  // Past de inboedel niet in één wagen, dan komen er meer wagens.
   const vans = Math.max(1, Math.ceil(billableVolume / (truckCapacity * VULLING)));
   const storageMonths = Math.max(0, Math.round(input.options.storageMonths ?? 0));
   const fromFloor = Math.max(0, Math.round(input.fromFloor ?? 0));
@@ -194,24 +195,24 @@ export function calculatePrice(
   let weekendBaseCents = 0;
 
   // Ploeg en uren: de prijs bij een uurtarief, en bij m³ alleen voor de planning.
-  // Elke wagen krijgt de ploeg die bij zijn deel van het volume hoort.
-  const crewPerVan = moversForVolume(company, volume / vans);
-  const movers = crewPerVan * vans;
+  // De ploeg volgt uit het totale volume (hooguit 4), niet per wagen; minimaal één chauffeur per wagen.
+  const movers = Math.max(moversForVolume(company, volume), vans);
   const throughput = throughputPerMover(company);
   const stairHours =
     floors > 0 && !input.hasElevator ? (floors * company.stairMinutesPerFloor) / 60 : 0;
   const workHours = volume / (movers * throughput) + stairHours; // laden + lossen (+ trappen)
-  // De wagens rijden tegelijk: de rijtijd telt één keer.
+  // Meer wagens kan ook meer ritten zijn: reken de ritten (heen, terug, heen…) mee.
   const travelKm =
     company.travelMode === "geen" ? 0 : company.travelMode === "loods" ? km + approachKm : km;
-  const travelHours = travelKm / DRIVE_KMH;
+  const travelHours = (travelKm + (company.travelMode === "geen" ? 0 : 2 * (vans - 1) * km)) / DRIVE_KMH;
   const minHours = Math.max(0, Number(company.minHours) || 0);
   const rounded = roundUpHours(workHours + travelHours, company.roundingMinutes);
   const hours = Math.max(minHours, rounded);
   const planning: MovePlanning = {
     vans,
     truckM3: truckCapacity,
-    moversPerVan: crewPerVan,
+    movers,
+    moversPerVan: Math.ceil(movers / vans),
     hours,
     workHours,
     travelHours,
@@ -226,10 +227,10 @@ export function calculatePrice(
   } else {
     // --- Per uur: ploeg × uren × uurtarief, zoals de verhuizer zelf rekent -------
     const detail =
-      (vans > 1 ? `${vans} wagens van ${truckCapacity} m³, elk met ${crewPerVan} man. ` : "") +
+      (vans > 1 ? `${vans} wagens van ${truckCapacity} m³, samen ${movers} man. ` : "") +
       [
         `${fmtHours(workHours)} uur werk (${fmtHours(volume)} m³${stairHours > 0 ? " incl. trappen" : ""})`,
-        travelHours > 0 ? `${fmtHours(travelHours)} uur rijden (${travelKm} km)` : null,
+        travelHours > 0 ? `${fmtHours(travelHours)} uur rijden (${travelKm} km${vans > 1 ? `, ${vans} ritten` : ""})` : null,
       ]
         .filter(Boolean)
         .join(" + ");

@@ -21,11 +21,11 @@ export function planningRows(
   const rows = [
     {
       label: "Wagens",
-      value: vans > 1 ? `${vans} wagens van ${truckM3} m³` : vehicleFor(volumeM3, truckM3),
+      value: vans > 1 ? `${vans} wagens of ${vans} ritten (${truckM3} m³)` : vehicleFor(volumeM3, truckM3),
     },
     {
       label: "Ploeg",
-      value: vans > 1 ? `${vans * moversPerVan} man (${moversPerVan} per wagen)` : `${moversPerVan} man`,
+      value: `${planning.movers ?? vans * moversPerVan} man`,
     },
     {
       label: "Duur",

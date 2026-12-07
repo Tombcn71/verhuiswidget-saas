@@ -237,6 +237,8 @@ export const leads = pgTable(
       vans: number;
       truckM3: number;
       moversPerVan: number;
+      /** Totale ploeg; oudere boekingen hebben alleen moversPerVan. */
+      movers?: number;
       hours: number;
       workHours: number;
       travelHours: number;
