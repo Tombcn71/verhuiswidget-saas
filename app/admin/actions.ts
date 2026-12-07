@@ -46,6 +46,7 @@ export async function updateAction(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
   const stage = formData.get("stage");
   await updateProspect(id, {
+    nextAction: formData.get("opvolgen") === "on" ? "opvolgen" : null,
     companyName: text(formData, "companyName") ?? undefined,
     contactName: text(formData, "contactName"),
     whatsapp: whatsappValue(text(formData, "whatsapp")),

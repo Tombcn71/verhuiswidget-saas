@@ -23,6 +23,11 @@ export default async function CrmPage() {
   // Afgevallen onderaan.
   const list = [...all].sort((a, b) => Number(a.stage === "afgevallen") - Number(b.stage === "afgevallen"));
 
+  // Warm: reageerde, opende de demo of staat op "Gesprek".
+  const warm = all.filter(
+    (p) => !["klant", "afgevallen"].includes(p.stage) && (p.nextAction || p.whatsappRepliedAt || p.demoOpenedAt || p.stage === "gesprek"),
+  );
+
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -31,6 +36,25 @@ export default async function CrmPage() {
           <MessageCircle className="size-4 text-emerald-600" /> Vandaag geappt: {appedToday} / {WA_DAILY}
         </p>
       </div>
+
+      {warm.length > 0 && (
+        <Card className="border-amber-300 bg-amber-50/60 dark:bg-amber-500/10">
+          <CardHeader>
+            <CardTitle>Opvolgen ({warm.length})</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-2 sm:grid-cols-2">
+            {warm.map((p) => (
+              <Link key={p.id} href={`/admin/prospects/${p.id}`} className="rounded-lg border bg-background p-3 text-sm hover:border-primary">
+                <span className="font-medium">{p.companyName}</span>
+                <span className="block text-muted-foreground">
+                  {p.demoOpenedAt ? "Demo geopend" : p.whatsappRepliedAt ? "Heeft gereageerd" : p.stage === "gesprek" ? "Gesprek" : "Opvolgen"}
+                </span>
+                {p.notes && <span className="mt-1 line-clamp-2 block">{p.notes}</span>}
+              </Link>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       <Card className="py-0">
         <CardContent className="divide-y px-0">
