@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ensureDemoCompany } from "@/lib/companies";
 import { loadProbeer, validProbeerSlug } from "@/lib/probeer-db";
+import { GreenTheme } from "@/app/_components/green-theme";
 import { Probeer } from "./probeer";
 
 export const metadata: Metadata = {
@@ -16,5 +17,10 @@ export default async function ProbeerPage({ params }: { params: Promise<{ naam: 
   const [{ data, status }, demo] = await Promise.all([loadProbeer(naam), ensureDemoCompany()]);
   // Alleen de standaardtarieven naar de browser; geen ID's of gegevens van het demobedrijf.
   const tariffs = { ...demo, id: "", clerkOrgId: null, clerkUserId: "", email: "", stripeCustomerId: null, stripeSubscriptionId: null };
-  return <Probeer slug={naam} initial={data} status={status} tariffs={tariffs} />;
+  return (
+    <>
+      <GreenTheme />
+      <Probeer slug={naam} initial={data} status={status} tariffs={tariffs} />
+    </>
+  );
 }

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { STAGES, demoLinkFor, getProspect } from "@/lib/prospects";
 import { formatDateTime } from "@/lib/format";
+import { appUrl } from "@/lib/app-url";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -36,6 +37,7 @@ export default async function ProspectPage({ params }: PageProps<"/admin/prospec
     p.demoOpenedAt
       ? { title: "3. Gekeken, geen reactie", text: "Hoi, wat vond je ervan? Zal ik je er even over bellen?" }
       : { title: "3. Nog niet gekeken", text: "Hoi, is het nog gelukt om de demo te bekijken?" },
+    { title: "Probeerlink (eigen prijzen testen)", text: `Je kunt zelf proberen wat klanten bij jou betalen: ${appUrl()}/probeer/${p.slug}` },
   ];
 
   return (

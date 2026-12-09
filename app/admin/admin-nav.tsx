@@ -8,6 +8,7 @@ const ITEMS = [
   { href: "/admin", label: "CRM" },
   { href: "/admin/boekingen", label: "Boekingen" },
   { href: "/admin/verhuizers", label: "Verhuizers" },
+  { href: "/admin/probeer", label: "Probeerlinks" },
   { href: "/admin/feedback", label: "Feedback" },
 ];
 

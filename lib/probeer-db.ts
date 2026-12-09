@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
-import { companies, db, onboardings, type Company } from "@/lib/db";
+import { companies, db, onboardings, prospects, type Company } from "@/lib/db";
 import { cleanProbeerData, PROBEER_DEFAULTS, type ProbeerData } from "@/lib/probeer";
 
 export const PROBEER_COOKIE = "probeer_slug";
@@ -8,7 +8,13 @@ export const validProbeerSlug = (s: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s
 
 export async function loadProbeer(slug: string): Promise<{ data: ProbeerData; status: string }> {
   const [row] = await db.select().from(onboardings).where(eq(onboardings.slug, slug)).limit(1);
-  return row ? { data: cleanProbeerData(row.data), status: row.status } : { data: PROBEER_DEFAULTS, status: "concept" };
+  if (row) return { data: cleanProbeerData(row.data), status: row.status };
+  // Nog niets opgeslagen: komt de link uit het CRM, dan staan naam en plaats al ingevuld.
+  const [pros] = await db.select({ name: prospects.companyName, city: prospects.city }).from(prospects).where(eq(prospects.slug, slug)).limit(1);
+  return {
+    data: pros ? cleanProbeerData({ ...PROBEER_DEFAULTS, name: pros.name, plaats: pros.city ?? "" }) : PROBEER_DEFAULTS,
+    status: "concept",
+  };
 }
 
 export async function saveProbeer(slug: string, data: ProbeerData): Promise<void> {

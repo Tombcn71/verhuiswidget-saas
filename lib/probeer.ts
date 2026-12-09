@@ -52,7 +52,7 @@ export const PROBEER_ROOMS: ProbeerRoom[] = [
       { id: "tv", name: "Televisie", volumeM3: 0.2, x: 88, y: 62 },
       { id: "schilderij", name: "Schilderijen en lampen", volumeM3: 0.3, x: 22, y: 26 },
       { id: "dozen", name: "Dozen met boeken en decoratie (15)", volumeM3: 1.5 },
-      { id: "overig", name: "Overige kleine spullen", volumeM3: 0.5 },
+      { id: "overig", name: "Overige kleine spullen", volumeM3: 1.0 },
     ],
   },
   {
@@ -82,7 +82,7 @@ export const PROBEER_ROOMS: ProbeerRoom[] = [
       { id: "kast", name: "Open kast", volumeM3: 0.5, x: 80, y: 57 },
       { id: "wasrek", name: "Wasrek", volumeM3: 0.2, x: 77, y: 76 },
       { id: "dozen", name: "Dozen met spullen (8)", volumeM3: 0.8 },
-      { id: "overig", name: "Overige kleine spullen", volumeM3: 0.5 },
+      { id: "overig", name: "Overige kleine spullen", volumeM3: 0.8 },
     ],
   },
   {
@@ -95,7 +95,7 @@ export const PROBEER_ROOMS: ProbeerRoom[] = [
       { id: "stoelen", name: "Stoelen", volumeM3: 0.4, x: 76, y: 88 },
       { id: "magnetron", name: "Magnetron", volumeM3: 0.1, x: 22, y: 26 },
       { id: "dozen", name: "Dozen met keukenspullen (12)", volumeM3: 1.5, x: 30, y: 52 },
-      { id: "overig", name: "Kleine apparaten", volumeM3: 0.3 },
+      { id: "overig", name: "Kleine apparaten", volumeM3: 0.8 },
     ],
   },
   {
@@ -107,7 +107,7 @@ export const PROBEER_ROOMS: ProbeerRoom[] = [
       { id: "wasmachine", name: "Wasmachine", volumeM3: 0.6, x: 74, y: 66 },
       { id: "stelling", name: "Stelling", volumeM3: 0.8, x: 22, y: 30 },
       { id: "verf", name: "Verf en gereedschap", volumeM3: 1.0, x: 22, y: 54 },
-      { id: "dozen", name: "Verhuisdozen (12)", volumeM3: 1.8, x: 68, y: 34 },
+      { id: "dozen", name: "Verhuisdozen (12)", volumeM3: 2.5, x: 68, y: 34 },
       { id: "stofzuiger", name: "Stofzuiger", volumeM3: 0.1, x: 78, y: 84 },
     ],
   },
