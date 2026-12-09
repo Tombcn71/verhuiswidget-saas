@@ -425,3 +425,17 @@ export const adminState = pgTable("admin_state", {
   value: jsonb("value").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Probeerpagina voor verhuizers (/probeer/<naam>): geen inlog, alles wordt aan de link bewaard.
+ * Na "Zet me op moverAI" wordt het bedrijf aangemaakt en neemt het deze gegevens over.
+ */
+export const onboardings = pgTable("onboardings", {
+  slug: text("slug").primaryKey(),
+  data: jsonb("data").notNull(),
+  // concept | aangemeld
+  status: text("status").notNull().default("concept"),
+  companyId: uuid("company_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

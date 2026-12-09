@@ -25,7 +25,7 @@ const euro0 = (cents: number) =>
  * Schuif "goedkoper of duurder": al je prijzen gaan in één keer mee. Daaronder live wat een
  * klant bij jou betaalt; verandert direct mee met de schuif én met elk veld bij "Zelf invullen".
  */
-function PriceLevel({
+export function PriceLevel({
   pct,
   setPct,
   prijzen,

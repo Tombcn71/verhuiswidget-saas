@@ -10,6 +10,7 @@ import {
 import { seatLimit, type PlanId } from "@/lib/plans";
 import { slugify } from "@/lib/slug";
 import { sendNewCompanyNotice } from "@/lib/email";
+import { applyProbeer } from "@/lib/probeer-db";
 import type { SubscriptionStatus } from "@/lib/stripe";
 
 export async function getCompanyByOrgId(clerkOrgId: string): Promise<Company | null> {
@@ -71,10 +72,12 @@ export async function getOrCreateCompany(input: {
     .returning();
 
   if (created) {
-    await syncSeatLimit(created);
+    // Gegevens van de probeerpagina (/probeer/<naam>) overnemen, als de verhuizer daarvandaan komt.
+    const company = await applyProbeer(created);
+    await syncSeatLimit(company);
     // Seintje aan moverAI: nieuwe aanmelding om goed te keuren (Admin → Verhuizers). Niet fataal.
-    await sendNewCompanyNotice(created).catch(() => {});
-    return created;
+    await sendNewCompanyNotice(company).catch(() => {});
+    return company;
   }
 
   // Race: een teamgenoot maakte 'm net aan.
