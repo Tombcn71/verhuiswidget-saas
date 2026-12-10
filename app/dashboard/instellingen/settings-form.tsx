@@ -2,7 +2,8 @@
 
 import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
-import { FileText, MapPin } from "lucide-react";
+import { FileText } from "lucide-react";
+import { AdresZoek } from "@/app/_components/adres-zoek";
 import { updateCompany, type SettingsFormState } from "./actions";
 import type { Company } from "@/lib/db";
 import { Button } from "@/components/ui/button";
@@ -47,6 +48,11 @@ export function SettingsForm({ company }: { company: Company }) {
   const [state, formAction, pending] = useActionState(updateCompany, initialState);
   const e = state.errors ?? {};
   const [color, setColor] = useState(company.primaryColor);
+  const [adres, setAdres] = useState({
+    tekst: company.basePostcode ? (company.baseAddress ?? "") : "",
+    postcode: company.basePostcode ?? "",
+    huisnummer: company.baseHouseNumber ?? "",
+  });
 
   // Vanuit "Maak je gegevens af" (…#kvkNumber): spring naar dat veld en zet de cursor erin.
   useEffect(() => {
@@ -153,26 +159,20 @@ export function SettingsForm({ company }: { company: Company }) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field
-              label="Postcode"
-              name="basePostcode"
-              defaultValue={company.basePostcode ?? ""}
-              error={e.basePostcode}
-              hint="Bijv. 3511 AR"
+          <div className="grid gap-1.5">
+            <Label htmlFor="basePostcode">Adres</Label>
+            <AdresZoek
+              id="basePostcode"
+              className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-base outline-none focus-visible:border-ring md:text-sm"
+              value={adres.tekst}
+              onType={(tekst) => setAdres({ tekst, postcode: "", huisnummer: "" })}
+              onPick={(a) => setAdres({ tekst: a.tekst, postcode: a.postcode, huisnummer: `${a.huisnummer}${a.toevoeging}` })}
             />
-            <Field
-              label="Huisnummer"
-              name="baseHouseNumber"
-              defaultValue={company.baseHouseNumber ?? ""}
-            />
+            <input type="hidden" name="basePostcode" value={adres.postcode} />
+            <input type="hidden" name="baseHouseNumber" value={adres.huisnummer} />
+            {adres.tekst && !adres.postcode && <p className="text-xs text-destructive">Kies je adres uit de lijst, anders wordt het niet bewaard.</p>}
+            {e.basePostcode ? <p className="text-xs text-destructive">{e.basePostcode}</p> : null}
           </div>
-          {company.baseAddress && (
-            <p className="flex items-center gap-2 text-sm">
-              <MapPin className="size-4 text-primary" />
-              <span className="font-medium">{company.baseAddress}</span>
-            </p>
-          )}
         </CardContent>
       </Card>
 

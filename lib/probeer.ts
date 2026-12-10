@@ -4,6 +4,8 @@ export type ProbeerData = {
   name: string;
   /** Plaats van de vestiging; volgt uit postcode + huisnummer. */
   plaats: string;
+  /** Het gekozen adres als tekst, bijv. "Stationsweg 12, 2515BS Den Haag". */
+  adres: string;
   postcode: string;
   huisnummer: string;
   /** Uit Google, als hij zijn bedrijf heeft aangetikt. */
@@ -26,6 +28,7 @@ export type ProbeerData = {
 export const PROBEER_DEFAULTS: ProbeerData = {
   name: "",
   plaats: "",
+  adres: "",
   postcode: "",
   huisnummer: "",
   placeId: "",
@@ -179,6 +182,7 @@ export function cleanProbeerData(raw: unknown): ProbeerData {
   return {
     name: str(r.name, 80),
     plaats: str(r.plaats, 60),
+    adres: str(r.adres, 120),
     postcode: str(r.postcode, 8),
     huisnummer: str(r.huisnummer, 10),
     placeId: /^[\w-]{1,200}$/.test(str(r.placeId, 200)) ? str(r.placeId, 200) : "",

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Check } from "lucide-react";
+import { AdresZoek } from "@/app/_components/adres-zoek";
 import type { ResolvedAddress } from "@/lib/geo";
 
 export type AddressValue = {
@@ -26,11 +27,9 @@ export function addressText(a: AddressValue): string {
     : a.resolved.label;
 }
 
-const POSTCODE = /^[1-9]\d{3}\s?[a-zA-Z]{2}$/;
-
 /**
- * Postcode + huisnummer (+ toevoeging). Zoekt het adres op via PDOK zodra beide
- * zijn ingevuld en toont straat en plaats, of "niet gevonden".
+ * Eén adresveld met suggesties (PDOK). Na het kiezen staan postcode, huisnummer, toevoeging en
+ * coördinaten klaar; de rest van de flow krijgt dus dezelfde gegevens als voorheen.
  */
 export function AddressInput({
   label,
@@ -43,79 +42,38 @@ export function AddressInput({
   onChange: (next: AddressValue) => void;
   inputCls: string;
 }) {
-  const [status, setStatus] = useState<"idle" | "loading" | "notfound">("idle");
-  const { postcode, houseNumber } = value;
-  const complete = POSTCODE.test(postcode.trim()) && /^\d+/.test(houseNumber.trim());
-
-  useEffect(() => {
-    if (!complete) return;
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      setStatus("loading");
-      try {
-        const params = new URLSearchParams({ postcode, huisnummer: houseNumber });
-        const res = await fetch(`/api/widget/address?${params}`);
-        const data = res.ok ? ((await res.json()) as ResolvedAddress) : null;
-        if (cancelled) return;
-        setStatus(data ? "idle" : "notfound");
-        onChange({ ...value, resolved: data });
-      } catch {
-        if (!cancelled) setStatus("notfound");
-      }
-    }, 400);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-    // Alleen opnieuw zoeken als postcode of huisnummer verandert.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [postcode, houseNumber, complete]);
-
-  const set = (patch: Partial<AddressValue>) =>
-    onChange({
-      ...value,
-      ...patch,
-      // Postcode of huisnummer gewijzigd: het oude adres geldt niet meer.
-      ...("postcode" in patch || "houseNumber" in patch ? { resolved: null } : {}),
-    });
+  const [typed, setTyped] = useState("");
 
   return (
     <div>
       <span className="text-xs font-medium text-slate-500">{label}</span>
-      <div className="mt-1 grid grid-cols-[1fr_5.5rem_4.5rem] gap-2">
-        <input
-          className={inputCls}
-          value={postcode}
-          onChange={(e) => set({ postcode: e.target.value.toUpperCase() })}
-          placeholder="Postcode"
-          autoComplete="postal-code"
-          aria-label={`${label}: postcode`}
-        />
-        <input
-          className={inputCls}
-          value={houseNumber}
-          onChange={(e) => set({ houseNumber: e.target.value })}
-          placeholder="Nr."
-          inputMode="numeric"
-          aria-label={`${label}: huisnummer`}
-        />
-        <input
-          className={inputCls}
-          value={value.addition}
-          onChange={(e) => set({ addition: e.target.value })}
-          placeholder="Toev."
-          aria-label={`${label}: toevoeging`}
+      <div className="mt-1">
+        <AdresZoek
+          className={`${inputCls} w-full`}
+          ariaLabel={label}
+          value={value.resolved ? addressText(value) : typed}
+          onType={(v) => {
+            setTyped(v);
+            // Zelf getypt is nog geen bestaand adres: pas na kiezen geldt het.
+            if (value.resolved) onChange(EMPTY_ADDRESS);
+          }}
+          onPick={(a) =>
+            onChange({
+              postcode: a.postcode,
+              houseNumber: a.huisnummer,
+              addition: a.toevoeging,
+              resolved: { label: a.label, lat: a.lat, lon: a.lon },
+            })
+          }
         />
       </div>
       <p className="mt-1.5 min-h-5 text-xs">
         {value.resolved ? (
           <span className="inline-flex items-center gap-1 text-emerald-700">
-            <Check className="size-3.5 shrink-0" /> {addressText(value)}
+            <Check className="size-3.5 shrink-0" /> Adres gevonden
           </span>
-        ) : status === "loading" ? (
-          <span className="text-slate-400">Adres zoeken…</span>
-        ) : status === "notfound" && complete ? (
-          <span className="text-red-600">Adres niet gevonden. Controleer postcode en huisnummer.</span>
+        ) : typed.trim().length >= 4 ? (
+          <span className="text-slate-500">Tik je adres aan in de lijst.</span>
         ) : null}
       </p>
     </div>

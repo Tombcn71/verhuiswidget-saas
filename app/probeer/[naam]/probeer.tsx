@@ -22,6 +22,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { meldAan, saveDraft } from "./actions";
+import { AdresVeld } from "./adres-veld";
 import { ZoekBedrijf } from "./zoek-bedrijf";
 
 const euro = (cents: number) =>
@@ -145,8 +146,7 @@ export function Probeer({
   // Alles is verplicht; onder de knop staat wat nog ontbreekt.
   const nogNodig = [
     !data.name.trim() && "bedrijfsnaam",
-    !/^\s*[1-9]\d{3}\s?[a-z]{2}\s*$/i.test(data.postcode) && "postcode",
-    !data.huisnummer.trim() && "huisnummer",
+    !(data.adres && data.postcode && data.huisnummer) && "adres (kies uit de lijst)",
     !phoneOk && "06-nummer",
     !isEmail(data.email) && "e-mailadres",
   ].filter(Boolean);
@@ -155,8 +155,7 @@ export function Probeer({
   // Groen randje om het eerstvolgende veld dat nog moet; ingevulde velden krijgen een zacht groen randje.
   const klaar = {
     name: !!data.name.trim(),
-    postcode: /^\s*[1-9]\d{3}\s?[a-z]{2}\s*$/i.test(data.postcode),
-    huisnummer: !!data.huisnummer.trim(),
+    adres: !!data.adres && !!data.postcode && !!data.huisnummer,
     phone: phoneOk,
     email: isEmail(data.email),
   };
@@ -198,6 +197,7 @@ export function Probeer({
                 patch({
                   placeId,
                   name: g.name,
+                  adres: g.adres,
                   postcode: g.postcode,
                   huisnummer: g.huisnummer,
                   plaats: g.plaats,
@@ -213,16 +213,7 @@ export function Probeer({
               <Label htmlFor="name">Bedrijfsnaam</Label>
               <Input className={rand("name")} id="name" value={data.name} onChange={(e) => patch({ name: e.target.value })} autoComplete="organization" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="grid gap-1.5">
-                <Label htmlFor="postcode">Postcode vestiging</Label>
-                <Input className={rand("postcode")} id="postcode" placeholder="Bijv. 2511 AB" value={data.postcode} onChange={(e) => patch({ postcode: e.target.value })} autoComplete="postal-code" />
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="huisnummer">Huisnummer</Label>
-                <Input className={rand("huisnummer")} id="huisnummer" value={data.huisnummer} onChange={(e) => patch({ huisnummer: e.target.value })} />
-              </div>
-            </div>
+            <AdresVeld value={data.adres} className={rand("adres")} onChange={patch} />
             <div className="grid gap-1.5">
               <Label htmlFor="phone">06-nummer</Label>
               <Input className={rand("phone")} id="phone" type="tel" inputMode="tel" placeholder="Bijv. 06 12345678" value={data.phone} onChange={(e) => patch({ phone: e.target.value })} autoComplete="tel" />

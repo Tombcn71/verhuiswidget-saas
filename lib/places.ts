@@ -211,6 +211,8 @@ export async function suggestBusinesses(input: string, sessionToken: string): Pr
 
 export type BusinessDetails = {
   name: string;
+  /** Straat, huisnummer, postcode en plaats als één regel. */
+  adres: string;
   postcode: string;
   huisnummer: string;
   plaats: string;
@@ -239,6 +241,9 @@ export async function businessDetails(placeId: string, sessionToken: string): Pr
     const part = (type: string) => p.addressComponents?.find((c) => c.types?.includes(type))?.longText ?? "";
     return {
       name: p.displayName?.text?.trim() ?? "",
+      adres: part("route")
+        ? `${part("route")} ${part("street_number")}, ${part("postal_code")} ${part("locality")}`
+        : "",
       postcode: part("postal_code"),
       huisnummer: part("street_number"),
       plaats: part("locality"),
