@@ -9,10 +9,11 @@ import { calculatePrice } from "@/lib/pricing";
 import type { Company } from "@/lib/db";
 import {
   PROBEER_ROOMS,
+  isEmail,
+  isMobiel,
   probeerInventory,
   type ProbeerData,
 } from "@/lib/probeer";
-import { isValidPhone } from "@/lib/phone";
 import { PriceLevel } from "@/app/dashboard/tarieven/tariff-form";
 import { KamerTest } from "@/app/_components/kamer-test";
 import { Logo } from "@/app/_components/logo";
@@ -21,6 +22,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { meldAan, saveDraft } from "./actions";
+import { ZoekBedrijf } from "./zoek-bedrijf";
 
 const euro = (cents: number) =>
   (cents / 100).toLocaleString("nl-NL", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
@@ -34,6 +36,14 @@ const voorbeeldDatum = (() => {
 const uren = (h: number) => String(Math.round(h * 2) / 2).replace(".", ",");
 
 const NO_OPTIONS = { packing: false, assembly: false, boxes: false, storageMonths: 0 };
+
+// Eigen groene schuif: de standaardschuif is in sommige browsers grijs of zwart.
+const SCHUIF_CSS = `
+.probeer input::placeholder{color:#a8b3c2;opacity:1}
+.probeer input[type=range]{-webkit-appearance:none;appearance:none;height:8px;border-radius:99px;background:linear-gradient(to right,#1f9d55 var(--fill),#e2e8f0 var(--fill))}
+.probeer input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:99px;background:#1f9d55;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.probeer input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:99px;background:#1f9d55;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+`;
 
 export function Probeer({
   slug,
@@ -127,25 +137,48 @@ export function Probeer({
 
   const kaartjes = [
     { key: "a", name: "Voorbeeld Verhuizingen", cents: Math.round(result.totalCents * 0.92), rating: "4,6", count: 41, voorbeeld: true },
-    { key: "mij", name: data.name || "Jouw bedrijf", cents: result.totalCents, rating: "4,8", count: 24, voorbeeld: false, logo: logoPreview ?? data.logoUrl },
+    { key: "mij", name: data.name || "Jouw bedrijf", cents: result.totalCents, rating: data.rating ? data.rating.toFixed(1).replace(".", ",") : "4,8", count: data.rating ? (data.reviewCount ?? 0) : 24, voorbeeld: !data.rating, logo: logoPreview ?? data.logoUrl },
     { key: "b", name: "Voorbeeld Transport", cents: Math.round(result.totalCents * 1.14), rating: "4,9", count: 63, voorbeeld: true },
   ].sort((a, b) => a.cents - b.cents);
 
-  const phoneOk = isValidPhone(data.phone);
+  const phoneOk = isMobiel(data.phone);
+  // Alles is verplicht; onder de knop staat wat nog ontbreekt.
+  const nogNodig = [
+    !data.name.trim() && "bedrijfsnaam",
+    !/^\s*[1-9]\d{3}\s?[a-z]{2}\s*$/i.test(data.postcode) && "postcode",
+    !data.huisnummer.trim() && "huisnummer",
+    !phoneOk && "06-nummer",
+    !isEmail(data.email) && "e-mailadres",
+  ].filter(Boolean);
   const missing = PROBEER_ROOMS.length - data.rooms.length;
 
+  // Groen randje om het eerstvolgende veld dat nog moet; ingevulde velden krijgen een zacht groen randje.
+  const klaar = {
+    name: !!data.name.trim(),
+    postcode: /^\s*[1-9]\d{3}\s?[a-z]{2}\s*$/i.test(data.postcode),
+    huisnummer: !!data.huisnummer.trim(),
+    phone: phoneOk,
+    email: isEmail(data.email),
+  };
+  const volgende = (Object.keys(klaar) as (keyof typeof klaar)[]).find((k) => !klaar[k]);
+  const rand = (k: keyof typeof klaar) =>
+    k === volgende ? "border-2 border-[#1f9d55] ring-4 ring-[#1f9d55]/20" : klaar[k] ? "border-[#1f9d55]/60 bg-[#f6fcf9]" : "";
+
   return (
-    <div className="min-h-full bg-white px-4 pb-28 pt-6" style={{ "--muted-foreground": "#334155" } as React.CSSProperties}>
+    <div className="probeer min-h-full bg-linear-to-b from-[#ecf8f1] to-white to-[40rem] px-4 pb-12 pt-6" style={{ "--muted-foreground": "#334155", "--fill": `${50 + data.pct}%` } as React.CSSProperties}>
+      <style>{SCHUIF_CSS}</style>
       <style>{`@keyframes probeer-pop{from{opacity:0;transform:translate(-50%,-50%) scale(.6)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}`}</style>
       <div className="mx-auto w-full max-w-md space-y-4">
         <div className="flex items-center justify-between">
           <Logo />
           <span className="text-xs text-slate-700">{saved ? "Bewaard aan deze link" : " "}</span>
         </div>
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Probeer moverAI</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Zo zet je jouw bedrijf heel makkelijk op moverAI. Alles wordt vanzelf bewaard, dus je kunt stoppen en later verder.
+        <div className="py-4">
+          <h1 className="text-5xl font-bold tracking-tight">
+            Probeer <span className="text-[#1f9d55]">moverAI.</span>
+          </h1>
+          <p className="mt-4 text-lg text-muted-foreground">
+            Zet je bedrijf in 2 minuten op moverAI. Je KvK-nummer en IBAN vul je later veilig in je eigen dashboard in.
           </p>
         </div>
 
@@ -160,17 +193,43 @@ export function Probeer({
             <CardTitle>Je bedrijf</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
+            <ZoekBedrijf
+              onKies={(placeId, g) =>
+                patch({
+                  placeId,
+                  name: g.name,
+                  postcode: g.postcode,
+                  huisnummer: g.huisnummer,
+                  plaats: g.plaats,
+                  website: g.website,
+                  rating: g.rating,
+                  reviewCount: g.reviewCount,
+                  // Alleen een mobiel nummer overnemen; een vast nummer vult hij zelf aan met zijn 06.
+                  ...(/^(06|\+316)/.test(g.phone.replace(/[\s-]/g, "")) ? { phone: g.phone } : {}),
+                })
+              }
+            />
             <div className="grid gap-1.5">
               <Label htmlFor="name">Bedrijfsnaam</Label>
-              <Input id="name" value={data.name} onChange={(e) => patch({ name: e.target.value })} autoComplete="organization" />
+              <Input className={rand("name")} id="name" value={data.name} onChange={(e) => patch({ name: e.target.value })} autoComplete="organization" />
             </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="plaats">Vestigingsplaats</Label>
-              <Input id="plaats" value={data.plaats} onChange={(e) => patch({ plaats: e.target.value })} autoComplete="address-level2" />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1.5">
+                <Label htmlFor="postcode">Postcode vestiging</Label>
+                <Input className={rand("postcode")} id="postcode" placeholder="Bijv. 2511 AB" value={data.postcode} onChange={(e) => patch({ postcode: e.target.value })} autoComplete="postal-code" />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="huisnummer">Huisnummer</Label>
+                <Input className={rand("huisnummer")} id="huisnummer" value={data.huisnummer} onChange={(e) => patch({ huisnummer: e.target.value })} />
+              </div>
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="phone">06-nummer</Label>
-              <Input id="phone" type="tel" inputMode="tel" placeholder="06 12345678" value={data.phone} onChange={(e) => patch({ phone: e.target.value })} autoComplete="tel" />
+              <Input className={rand("phone")} id="phone" type="tel" inputMode="tel" placeholder="Bijv. 06 12345678" value={data.phone} onChange={(e) => patch({ phone: e.target.value })} autoComplete="tel" />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="email">E-mailadres voor je boekingen</Label>
+              <Input className={rand("email")} id="email" type="email" inputMode="email" placeholder="Bijv. info@jouwbedrijf.nl" value={data.email} onChange={(e) => patch({ email: e.target.value })} autoComplete="email" />
             </div>
             <div className="flex items-center gap-4">
               {(logoPreview ?? data.logoUrl) && (
@@ -193,6 +252,7 @@ export function Probeer({
                   />
                 </label>
               </Button>
+              {!data.logoUrl && <span className="text-xs text-slate-700">Mag ook later</span>}
             </div>
           </CardContent>
         </Card>
@@ -233,7 +293,7 @@ export function Probeer({
                     <span className="inline-flex items-center gap-1 text-xs text-slate-800">
                       <Star className="size-3.5 fill-amber-400 text-amber-400" />
                       <span className="font-semibold text-slate-900">{k.rating}</span>
-                      <span>({k.count}){mij || k.voorbeeld ? " · voorbeeld" : ""}</span>
+                      <span>({k.count}){k.voorbeeld ? " · voorbeeld" : " · Google"}</span>
                     </span>
                   </span>
                   <span className="text-lg font-bold tabular-nums">{euro(k.cents)}</span>
@@ -286,40 +346,20 @@ export function Probeer({
               Gratis aanmelden, je betaalt alleen als je een klus krijgt. Wij controleren je aanmelding. Alles pas je later aan in je dashboard.
             </p>
             {error && <p className="text-center text-sm text-destructive">{error}</p>}
-            <Button size="lg" className="h-12 w-full text-base" disabled={busy || !data.name.trim() || !data.plaats.trim() || !phoneOk || missing > 0} onClick={aanmelden}>
+            <Button size="lg" className="h-12 w-full text-base" disabled={busy || nogNodig.length > 0 || missing > 0} onClick={aanmelden}>
               {busy ? "Even geduld…" : "Zet me op moverAI"}
             </Button>
             {missing > 0 && <p className="text-center text-xs text-slate-700">Tik eerst alle kamers aan.</p>}
-            {(!data.name.trim() || !data.plaats.trim() || !phoneOk) && (
-              <p className="text-center text-xs text-slate-700">Vul eerst je bedrijfsnaam, plaats en 06-nummer in.</p>
-            )}
+            {nogNodig.length > 0 && <p className="text-center text-xs text-slate-700">Nog invullen: {nogNodig.join(", ")}.</p>}
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3">
             <p className="text-center text-sm text-muted-foreground">
               Kies je wachtwoord en je kunt meteen inloggen. Je staat bij klanten zodra moverAI je heeft goedgekeurd.
             </p>
-            <SignUp routing="hash" forceRedirectUrl="/dashboard" signInForceRedirectUrl="/dashboard" />
+            <SignUp routing="hash" initialValues={{ emailAddress: data.email.trim() }} forceRedirectUrl="/dashboard" signInForceRedirectUrl="/dashboard" />
           </div>
         )}
-      </div>
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-slate-900 px-4 py-3 text-white">
-        <div className="mx-auto flex max-w-md items-center justify-between gap-3">
-          {data.rooms.length === 0 ? (
-            <p className="text-sm text-slate-200">Tik hierboven je eerste kamer aan</p>
-          ) : (
-            <>
-              <span className="text-2xl font-bold tabular-nums">{euro(result.totalCents)}</span>
-              {planning && (
-                <span className="text-right text-xs text-slate-200">
-                  {Math.round(result.totalVolumeM3)} m³ · {uren(planning.hours)} uur
-                  <br />
-                  {planning.movers ?? planning.moversPerVan} man · {planning.vans} {planning.vans === 1 ? "wagen" : "wagens"}
-                </span>
-              )}
-            </>
-          )}
-        </div>
       </div>
     </div>
   );

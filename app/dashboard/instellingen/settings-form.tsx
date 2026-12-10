@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { FileText, MapPin } from "lucide-react";
 import { updateCompany, type SettingsFormState } from "./actions";
@@ -47,6 +47,18 @@ export function SettingsForm({ company }: { company: Company }) {
   const [state, formAction, pending] = useActionState(updateCompany, initialState);
   const e = state.errors ?? {};
   const [color, setColor] = useState(company.primaryColor);
+
+  // Vanuit "Maak je gegevens af" (…#kvkNumber): spring naar dat veld en zet de cursor erin.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (!id) return;
+    const t = setTimeout(() => {
+      const el = document.getElementById(id);
+      el?.scrollIntoView({ block: "center" });
+      el?.focus({ preventScroll: true });
+    }, 100);
+    return () => clearTimeout(t);
+  }, []);
 
   return (
     <form action={formAction} className="space-y-4">

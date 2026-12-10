@@ -174,3 +174,80 @@ export async function placeReviews(placeId: string): Promise<GoogleReviews | nul
     return null;
   }
 }
+
+// ---------- Zoeken terwijl je typt (probeerpagina) ----------
+
+export type BusinessSuggestion = { placeId: string; name: string; detail: string };
+
+/** Live suggesties (Autocomplete). Leeg bij een fout: de verhuizer kan dan gewoon zelf invullen. */
+export async function suggestBusinesses(input: string, sessionToken: string): Promise<BusinessSuggestion[]> {
+  const key = process.env.GOOGLE_PLACES_API_KEY;
+  if (!key) return [];
+  try {
+    const res = await fetch("https://places.googleapis.com/v1/places:autocomplete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key },
+      body: JSON.stringify({ input, sessionToken, languageCode: "nl", includedRegionCodes: ["nl"] }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      suggestions?: {
+        placePrediction?: {
+          placeId: string;
+          structuredFormat?: { mainText?: { text?: string }; secondaryText?: { text?: string } };
+        };
+      }[];
+    };
+    return (data.suggestions ?? []).flatMap((s) => {
+      const p = s.placePrediction;
+      const name = p?.structuredFormat?.mainText?.text;
+      return p && name ? [{ placeId: p.placeId, name, detail: p.structuredFormat?.secondaryText?.text ?? "" }] : [];
+    });
+  } catch {
+    return [];
+  }
+}
+
+export type BusinessDetails = {
+  name: string;
+  postcode: string;
+  huisnummer: string;
+  plaats: string;
+  phone: string;
+  website: string;
+  rating: number | null;
+  reviewCount: number | null;
+};
+
+export async function businessDetails(placeId: string, sessionToken: string): Promise<BusinessDetails | null> {
+  const key = process.env.GOOGLE_PLACES_API_KEY;
+  if (!key || !/^[\w-]+$/.test(placeId) || !/^[\w-]*$/.test(sessionToken)) return null;
+  try {
+    const res = await fetch(
+      `https://places.googleapis.com/v1/places/${placeId}?languageCode=nl&sessionToken=${sessionToken}`,
+      {
+        headers: {
+          "X-Goog-Api-Key": key,
+          "X-Goog-FieldMask": "displayName,addressComponents,nationalPhoneNumber,websiteUri,rating,userRatingCount",
+        },
+        signal: AbortSignal.timeout(6000),
+      },
+    );
+    if (!res.ok) return null;
+    const p = (await res.json()) as ApiPlace;
+    const part = (type: string) => p.addressComponents?.find((c) => c.types?.includes(type))?.longText ?? "";
+    return {
+      name: p.displayName?.text?.trim() ?? "",
+      postcode: part("postal_code"),
+      huisnummer: part("street_number"),
+      plaats: part("locality"),
+      phone: p.nationalPhoneNumber ?? "",
+      website: p.websiteUri ?? "",
+      rating: p.rating ?? null,
+      reviewCount: p.userRatingCount ?? null,
+    };
+  } catch {
+    return null;
+  }
+}

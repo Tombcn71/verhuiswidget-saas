@@ -41,10 +41,10 @@ export function PriceLevel({
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          We hebben de gemiddelde verhuisprijzen in Nederland al voor je ingevuld. Wil je goedkoper of duurder zijn? Zet de schuif en al je prijzen gaan in één keer mee. Reken je één onderdeel anders, bijvoorbeeld je uurtarief? Pas het hieronder aan bij &ldquo;Jouw prijzen per onderdeel&rdquo;.
+          We hebben de gemiddelde verhuisprijzen in Nederland al voor je ingevuld. Wil je onder of boven het gemiddelde zitten? Zet de schuif en al je prijzen gaan in één keer mee. Reken je één onderdeel anders, bijvoorbeeld je uurtarief? Pas het hieronder aan bij &ldquo;Jouw prijzen per onderdeel&rdquo;.
         </p>
         <p className="text-3xl font-bold">
-          {pct === 0 ? "Gemiddelde prijs in Nederland" : pct < 0 ? `${-pct}% goedkoper` : `${pct}% duurder`}
+          {pct === 0 ? "Gemiddelde prijs in Nederland" : pct < 0 ? `${-pct}% onder het gemiddelde` : `${pct}% boven het gemiddelde`}
         </p>
         <input
           type="range"
@@ -52,14 +52,14 @@ export function PriceLevel({
           max={50}
           step={1}
           value={pct}
-          aria-label="Goedkoper of duurder dan je tarieven, in procenten"
+          aria-label="Onder of boven de gemiddelde prijs, in procenten"
           onChange={(e) => setPct(Number(e.target.value))}
           className="w-full accent-[var(--primary)]"
         />
         <div className="flex justify-between text-sm text-muted-foreground">
-          <span>50% goedkoper</span>
-          <span>100%</span>
-          <span>50% duurder</span>
+          <span>50% eronder</span>
+          <span>gemiddeld</span>
+          <span>50% erboven</span>
         </div>
         {prijzen.length > 0 && (
           <div className="rounded-xl border">

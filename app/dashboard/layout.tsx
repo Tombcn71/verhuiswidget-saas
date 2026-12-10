@@ -6,6 +6,7 @@ import { Separator } from "@/components/ui/separator";
 import { AppSidebar } from "./app-sidebar";
 import { GreenTheme } from "@/app/_components/green-theme";
 import { ThemeToggle } from "@/components/theme";
+import { profileGaps } from "@/lib/profile-check";
 
 /** Dashboard van de verhuizer (marketplace): geen abonnement, proef of scanlimiet. */
 export default async function DashboardLayout({
@@ -43,7 +44,9 @@ export default async function DashboardLayout({
           <main className="mx-auto w-full max-w-6xl flex-1 p-4 md:p-8">
             {!company.markt && (
               <div className="mb-6 rounded-lg border border-brand-100 bg-brand-50 px-4 py-3 text-sm text-brand-700">
-                Je aanmelding wordt bekeken. We nemen contact met je op. Vul alvast je tarieven en bedrijfsgegevens in.
+                {profileGaps(company).length > 0
+                  ? "Je aanmelding wordt bekeken. We nemen contact met je op. Vul alvast je tarieven en bedrijfsgegevens in."
+                  : "Alles is ingevuld. Je aanmelding wordt bekeken, we nemen contact met je op."}
               </div>
             )}
             {children}

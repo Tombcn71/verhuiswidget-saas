@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
 import { clerkClient } from "@clerk/nextjs/server";
 import { companies, db, onboardings, prospects, type Company } from "@/lib/db";
+import { lookupAddress, normalizePostcode } from "@/lib/geo";
 import { DEMO_COMPANY_ID } from "@/lib/demo";
 import { cleanProbeerData, PROBEER_DEFAULTS, type ProbeerData } from "@/lib/probeer";
 
@@ -50,13 +51,26 @@ export async function applyProbeer(company: Company): Promise<Company> {
     const d = cleanProbeerData(row.data);
     const [demo] = await db.select().from(companies).where(eq(companies.id, DEMO_COMPANY_ID)).limit(1);
     const tariffs = demo ? Object.fromEntries(TARIFF_FIELDS.map((f) => [f, demo[f]])) : {};
+    const adres = await lookupAddress(d.postcode, d.huisnummer);
     const [updated] = await db
       .update(companies)
       .set({
         ...tariffs,
         ...(d.name ? { name: d.name } : {}),
         phone: d.phone || company.phone,
-        baseAddress: d.plaats || company.baseAddress,
+        email: d.email || company.email,
+        website: d.website || company.website,
+        // Zijn Google-profiel: daaruit komen de sterren op de marketplace (jij keurt eerst goed).
+        googlePlaceId: d.placeId || company.googlePlaceId,
+        ...(adres
+          ? {
+              basePostcode: normalizePostcode(d.postcode),
+              baseHouseNumber: d.huisnummer,
+              baseAddress: adres.label,
+              baseLat: adres.lat,
+              baseLon: adres.lon,
+            }
+          : {}),
         logoUrl: d.logoUrl ?? company.logoUrl,
         priceFactor: (1 + d.pct / 100).toFixed(2),
         updatedAt: new Date(),

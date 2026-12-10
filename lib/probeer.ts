@@ -2,8 +2,18 @@
 
 export type ProbeerData = {
   name: string;
+  /** Plaats van de vestiging; volgt uit postcode + huisnummer. */
   plaats: string;
+  postcode: string;
+  huisnummer: string;
+  /** Uit Google, als hij zijn bedrijf heeft aangetikt. */
+  placeId: string;
+  website: string;
+  rating: number | null;
+  reviewCount: number | null;
   phone: string;
+  /** Hier wil de verhuizer de boekingen ontvangen. */
+  email: string;
   logoUrl: string | null;
   /** Schuif: % goedkoper (negatief) of duurder dan de gemiddelde prijs. */
   pct: number;
@@ -16,7 +26,14 @@ export type ProbeerData = {
 export const PROBEER_DEFAULTS: ProbeerData = {
   name: "",
   plaats: "",
+  postcode: "",
+  huisnummer: "",
+  placeId: "",
+  website: "",
+  rating: null,
+  reviewCount: null,
   phone: "",
+  email: "",
   logoUrl: null,
   pct: 0,
   rooms: [],
@@ -123,6 +140,10 @@ export const PROBEER_EXTRAS: { id: string; name: string; volumeM3: number }[] = 
   { id: "tuinset", name: "Tuinset", volumeM3: 1.2 },
 ];
 
+/** Alleen 06 (ook als +316 of 00316). */
+export const isMobiel = (v: string) => /^(06|\+316|00316)\d{8}$/.test(v.replace(/[\s\-().]/g, ""));
+export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+
 export const itemKey = (roomId: string, itemId: string) => `${roomId}:${itemId}`;
 export const qtyOf = (data: Pick<ProbeerData, "qty">, key: string) => Math.max(0, Math.min(20, data.qty[key] ?? 1));
 
@@ -158,7 +179,14 @@ export function cleanProbeerData(raw: unknown): ProbeerData {
   return {
     name: str(r.name, 80),
     plaats: str(r.plaats, 60),
+    postcode: str(r.postcode, 8),
+    huisnummer: str(r.huisnummer, 10),
+    placeId: /^[\w-]{1,200}$/.test(str(r.placeId, 200)) ? str(r.placeId, 200) : "",
+    website: str(r.website, 200),
+    rating: typeof r.rating === "number" && r.rating >= 1 && r.rating <= 5 ? r.rating : null,
+    reviewCount: typeof r.reviewCount === "number" && r.reviewCount >= 0 ? Math.round(r.reviewCount) : null,
     phone: str(r.phone, 20),
+    email: str(r.email, 120),
     logoUrl: /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/logos\/probeer\//.test(logo) ? logo : null,
     pct: Math.max(-50, Math.min(50, Math.round(Number(r.pct) || 0))),
     rooms: Array.isArray(r.rooms) ? [...new Set(r.rooms.filter((x): x is string => PROBEER_ROOMS.some((y) => y.id === x)))] : [],
