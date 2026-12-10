@@ -124,7 +124,7 @@ export const PROBEER_EXTRAS: { id: string; name: string; volumeM3: number }[] = 
 ];
 
 export const itemKey = (roomId: string, itemId: string) => `${roomId}:${itemId}`;
-export const qtyOf = (data: ProbeerData, key: string) => Math.max(0, Math.min(20, data.qty[key] ?? 1));
+export const qtyOf = (data: Pick<ProbeerData, "qty">, key: string) => Math.max(0, Math.min(20, data.qty[key] ?? 1));
 
 /** Spullen met aantal, voor de prijsberekening. Extra's staan standaard op 0. */
 export function probeerInventory(data: ProbeerData) {

@@ -4,19 +4,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { SignUp } from "@clerk/nextjs";
 import { upload } from "@vercel/blob/client";
-import { Check, Mail, Plus, Star, Upload } from "lucide-react";
+import { Mail, Star, Upload } from "lucide-react";
 import { calculatePrice } from "@/lib/pricing";
 import type { Company } from "@/lib/db";
 import {
-  itemKey,
-  PROBEER_EXTRAS,
   PROBEER_ROOMS,
   probeerInventory,
-  qtyOf,
   type ProbeerData,
 } from "@/lib/probeer";
 import { isValidPhone } from "@/lib/phone";
 import { PriceLevel } from "@/app/dashboard/tarieven/tariff-form";
+import { KamerTest } from "@/app/_components/kamer-test";
 import { Logo } from "@/app/_components/logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -50,7 +48,6 @@ export function Probeer({
 }) {
   const [data, setData] = useState<ProbeerData>(initial);
   const [saved, setSaved] = useState(false);
-  const [activeRoom, setActiveRoom] = useState(initial.rooms[0] ?? "");
   const [showSignUp, setShowSignUp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -100,18 +97,6 @@ export function Probeer({
     }).totalCents,
   }));
 
-  const room = PROBEER_ROOMS.find((r) => r.id === activeRoom && data.rooms.includes(r.id)) ?? null;
-  const toggleRoom = (id: string) => {
-    if (data.rooms.includes(id)) {
-      const rest = data.rooms.filter((r) => r !== id);
-      patch({ rooms: rest });
-      if (activeRoom === id) setActiveRoom(rest[rest.length - 1] ?? "");
-    } else {
-      patch({ rooms: [...data.rooms, id] });
-      setActiveRoom(id);
-    }
-  };
-  const flip = (key: string, on: number) => patch({ qty: { ...data.qty, [key]: on ? 0 : 1 } });
 
   async function chooseLogo(file: File) {
     setLogoBusy(true);
@@ -160,7 +145,7 @@ export function Probeer({
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Probeer moverAI</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Vul je bedrijf in, stel je prijzen in en zie wat een klant bij jou betaalt. Alles wordt vanzelf bewaard aan deze link, dus je kunt stoppen en later verder.
+            Zo zet je jouw bedrijf heel makkelijk op moverAI. Alles wordt vanzelf bewaard, dus je kunt stoppen en later verder.
           </p>
         </div>
 
@@ -180,7 +165,7 @@ export function Probeer({
               <Input id="name" value={data.name} onChange={(e) => patch({ name: e.target.value })} autoComplete="organization" />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="plaats">Plaats</Label>
+              <Label htmlFor="plaats">Vestigingsplaats</Label>
               <Input id="plaats" value={data.plaats} onChange={(e) => patch({ plaats: e.target.value })} autoComplete="address-level2" />
             </div>
             <div className="grid gap-1.5">
@@ -222,98 +207,7 @@ export function Probeer({
             <p className="text-sm text-muted-foreground">
               Dit is een voorbeeld: een appartement van 75 m². Tik de kamers aan. Zo ziet moverAI wat er verhuisd moet worden, en wat jij daarvoor rekent. Tik op een label om een spul weg te halen.
             </p>
-            {missing > 0 && (
-              <p className="text-sm font-semibold text-red-700">
-                Tik alle kamers aan, anders klopt de prijs niet. Nog {missing} {missing === 1 ? "kamer" : "kamers"}.
-              </p>
-            )}
-            <div className="grid grid-cols-2 gap-2">
-              {PROBEER_ROOMS.map((r) => {
-                const on = data.rooms.includes(r.id);
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => (on && activeRoom !== r.id ? setActiveRoom(r.id) : toggleRoom(r.id))}
-                    className={`flex items-center justify-between rounded-xl border-2 px-3 py-3 text-left text-sm font-semibold ${on ? "border-[#1f9d55] bg-[#ecf8f1] text-[#17803f]" : "border-red-500 bg-red-50 text-red-700"} ${activeRoom === r.id ? "ring-2 ring-[#1f9d55]/30" : ""}`}
-                  >
-                    {r.label}
-                    {on ? <Check className="size-4 text-[#1f9d55]" /> : <Plus className="size-4 text-red-600" />}
-                  </button>
-                );
-              })}
-            </div>
-
-            {room && (
-              <div key={room.id} className="space-y-2">
-                <div className="relative overflow-hidden rounded-xl bg-slate-200">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={room.photo} alt={room.label} className="block w-full" />
-                  {room.items.map((it, i) => {
-                    if (it.x === undefined || it.y === undefined) return null;
-                    const key = itemKey(room.id, it.id);
-                    const q = qtyOf(data, key);
-                    return (
-                      <button
-                        type="button"
-                        key={it.id}
-                        onClick={() => flip(key, q)}
-                        className={`absolute whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-semibold text-white shadow ${q > 0 ? "bg-[#1f9d55]/95" : "bg-slate-600/80 line-through"}`}
-                        style={{
-                          left: `${Math.min(80, Math.max(20, it.x))}%`,
-                          top: `${it.y}%`,
-                          opacity: 0,
-                          transform: "translate(-50%,-50%)",
-                          animation: `probeer-pop .4s ease-out ${0.4 + i * 0.45}s forwards`,
-                        }}
-                      >
-                        {q > 1 ? `${q}× ` : ""}{it.name}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {room.items
-                    .filter((it) => it.x === undefined)
-                    .map((it) => {
-                      const key = itemKey(room.id, it.id);
-                      const q = qtyOf(data, key);
-                      return (
-                        <button
-                          type="button"
-                          key={it.id}
-                          onClick={() => flip(key, q)}
-                          className={`rounded-full border px-3 py-1 text-xs font-medium ${q > 0 ? "border-[#1f9d55] bg-[#ecf8f1] text-[#17803f]" : "border-slate-200 text-slate-600 line-through"}`}
-                        >
-                          {it.name}
-                        </button>
-                      );
-                    })}
-                </div>
-              </div>
-            )}
-
-            {data.rooms.length > 0 && (
-              <div>
-                <p className="mb-2 text-sm font-semibold">Nog iets erbij?</p>
-                <div className="flex flex-wrap gap-2">
-                  {PROBEER_EXTRAS.map((ex) => {
-                    const key = itemKey("extra", ex.id);
-                    const on = (data.qty[key] ?? 0) > 0;
-                    return (
-                      <button
-                        type="button"
-                        key={ex.id}
-                        onClick={() => patch({ qty: { ...data.qty, [key]: on ? 0 : 1 } })}
-                        className={`rounded-full border px-3 py-1.5 text-xs font-medium ${on ? "border-[#1f9d55] bg-[#ecf8f1] text-[#17803f]" : "border-slate-200 bg-white text-slate-800"}`}
-                      >
-                        {on ? "✓ " : "+ "}{ex.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+            <KamerTest data={data} patch={patch} />
           </CardContent>
         </Card>
 
@@ -392,12 +286,12 @@ export function Probeer({
               Gratis aanmelden, je betaalt alleen als je een klus krijgt. Wij controleren je aanmelding. Alles pas je later aan in je dashboard.
             </p>
             {error && <p className="text-center text-sm text-destructive">{error}</p>}
-            <Button size="lg" className="h-12 w-full text-base" disabled={busy || !data.name.trim() || !phoneOk || missing > 0} onClick={aanmelden}>
+            <Button size="lg" className="h-12 w-full text-base" disabled={busy || !data.name.trim() || !data.plaats.trim() || !phoneOk || missing > 0} onClick={aanmelden}>
               {busy ? "Even geduld…" : "Zet me op moverAI"}
             </Button>
-            {missing > 0 && <p className="text-center text-sm font-semibold text-red-700">Tik eerst alle kamers aan.</p>}
-            {(!data.name.trim() || !phoneOk) && (
-              <p className="text-center text-xs text-slate-700">Vul eerst je bedrijfsnaam en 06-nummer in.</p>
+            {missing > 0 && <p className="text-center text-xs text-slate-700">Tik eerst alle kamers aan.</p>}
+            {(!data.name.trim() || !data.plaats.trim() || !phoneOk) && (
+              <p className="text-center text-xs text-slate-700">Vul eerst je bedrijfsnaam, plaats en 06-nummer in.</p>
             )}
           </div>
         ) : (

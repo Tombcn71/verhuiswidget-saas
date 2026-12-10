@@ -1,7 +1,19 @@
 import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
 import { companies, db, onboardings, prospects, type Company } from "@/lib/db";
+import { DEMO_COMPANY_ID } from "@/lib/demo";
 import { cleanProbeerData, PROBEER_DEFAULTS, type ProbeerData } from "@/lib/probeer";
+
+/** De tarieven waarmee de probeerpagina rekent (die van het demobedrijf); de verhuizer krijgt exact deze. */
+const TARIFF_FIELDS = [
+  "pricingMode", "baseFeeCents", "pricePerM3Cents", "pricePerKmCents", "hourlyRatePerMoverCents",
+  "vanRateCents", "vanRateUnit", "travelMode", "tempoM3", "tempoHours", "tempoMovers",
+  "crewTwoMaxM3", "crewThreeMaxM3", "minHours", "roundingMinutes", "stairMinutesPerFloor",
+  "truckCapacityM3", "saturdaySurchargePct", "sundaySurchargePct", "minPriceCents",
+  "moveFloorSurchargeCents", "liftFeeCents", "truckAccessSurchargeCents", "pianoFeeCents",
+  "rushSurchargeCents", "packingFeeCents", "assemblyFeeCents", "boxPriceCents",
+  "storagePerMonthCents", "vatRate",
+] as const;
 
 export const PROBEER_COOKIE = "probeer_slug";
 export const validProbeerSlug = (s: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s) && s.length >= 2 && s.length <= 60;
@@ -35,9 +47,12 @@ export async function applyProbeer(company: Company): Promise<Company> {
     const [row] = await db.select().from(onboardings).where(eq(onboardings.slug, slug)).limit(1);
     if (!row || row.companyId) return company;
     const d = cleanProbeerData(row.data);
+    const [demo] = await db.select().from(companies).where(eq(companies.id, DEMO_COMPANY_ID)).limit(1);
+    const tariffs = demo ? Object.fromEntries(TARIFF_FIELDS.map((f) => [f, demo[f]])) : {};
     const [updated] = await db
       .update(companies)
       .set({
+        ...tariffs,
         ...(d.name ? { name: d.name } : {}),
         phone: d.phone || company.phone,
         baseAddress: d.plaats || company.baseAddress,

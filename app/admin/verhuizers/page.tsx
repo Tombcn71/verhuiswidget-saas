@@ -3,6 +3,7 @@ import { desc, ne } from "drizzle-orm";
 import { companies, db } from "@/lib/db";
 import { DEMO_COMPANY_ID } from "@/lib/demo";
 import { formatDate } from "@/lib/format";
+import { profileGaps } from "@/lib/profile-check";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -48,7 +49,16 @@ export default async function AdminMoversPage() {
               <TableBody>
                 {rows.map((c) => (
                   <TableRow key={c.id}>
-                    <TableCell className="pl-6 font-medium">{c.name}</TableCell>
+                    <TableCell className="pl-6 font-medium">
+                      {c.name}
+                      {profileGaps(c).length > 0 ? (
+                        <span className="mt-0.5 block text-xs font-normal text-amber-700">
+                          Ontbreekt: {profileGaps(c).map((g) => g.label.replace(/ \(.*\)/, "")).join(", ")}
+                        </span>
+                      ) : (
+                        <span className="mt-0.5 block text-xs font-normal text-brand-700">Alles ingevuld</span>
+                      )}
+                    </TableCell>
                     <TableCell>
                       <a href={`mailto:${c.email}`} className="text-primary underline">
                         {c.email}
