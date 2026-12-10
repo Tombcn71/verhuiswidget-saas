@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
+import { clerkClient } from "@clerk/nextjs/server";
 import { companies, db, onboardings, prospects, type Company } from "@/lib/db";
 import { DEMO_COMPANY_ID } from "@/lib/demo";
 import { cleanProbeerData, PROBEER_DEFAULTS, type ProbeerData } from "@/lib/probeer";
@@ -66,5 +67,32 @@ export async function applyProbeer(company: Company): Promise<Company> {
     return updated ?? company;
   } catch {
     return company;
+  }
+}
+
+/**
+ * Komt de verhuizer van de probeerpagina en heeft hij nog geen organisatie, dan maken we die met zijn
+ * bedrijfsnaam aan, zodat hij die niet nog eens hoeft in te vullen. Geeft het organisatie-ID, of null
+ * (dan toont /organisatie gewoon het Clerk-scherm).
+ */
+export async function organisatieUitProbeer(userId: string): Promise<string | null> {
+  try {
+    const slug = (await cookies()).get(PROBEER_COOKIE)?.value;
+    if (!slug || !validProbeerSlug(slug)) return null;
+    const [row] = await db.select().from(onboardings).where(eq(onboardings.slug, slug)).limit(1);
+    if (!row || row.companyId) return null;
+    const { name } = cleanProbeerData(row.data);
+    if (!name) return null;
+
+    const client = await clerkClient();
+    const { data } = await client.users.getOrganizationMembershipList({ userId });
+    // Al lid van meer dan één: zelf laten kiezen. Precies één: die activeren (niet nog een aanmaken).
+    if (data.length > 1) return null;
+    if (data.length === 1) return data[0].organization.id;
+    const org = await client.organizations.createOrganization({ name, createdBy: userId });
+    return org.id;
+  } catch (err) {
+    console.error("Organisatie uit probeerpagina aanmaken mislukt", err);
+    return null;
   }
 }
