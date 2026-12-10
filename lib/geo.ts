@@ -11,7 +11,7 @@ export type ResolvedAddress = GeoPoint & {
 };
 
 const PDOK = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/free";
-const ORS = "https://api.openrouteservice.org/v2/directions/driving-car";
+const ORS = "https://api.heigit.org/openrouteservice/v2/directions/driving-car";
 
 /** "3511 ar" → "3511AR"; null als het geen geldige NL-postcode is. */
 export function normalizePostcode(value: string): string | null {
